@@ -227,6 +227,14 @@
             android:textColor="#FFFFFF"
             android:textColorHint="#78909C" />
 
+        <EditText
+            android:id="@+id/etErenElevenLabsVoiceId"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="EREN ElevenLabs Voice ID (optional)"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

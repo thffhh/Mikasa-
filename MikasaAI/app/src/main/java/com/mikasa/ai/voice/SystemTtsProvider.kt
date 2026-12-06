@@ -3,6 +3,7 @@ package com.mikasa.ai.voice
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.mikasa.ai.security.SecurePrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -11,7 +12,7 @@ import java.util.UUID
 /**
  * Fallback/offline Android system TextToSpeech provider.
  */
-class SystemTtsProvider(context: Context) : VoiceProvider {
+class SystemTtsProvider(context: Context, private val prefs: SecurePrefs? = null) : VoiceProvider {
 
     private var tts: TextToSpeech? = null
     private var isReady = false
@@ -37,6 +38,8 @@ class SystemTtsProvider(context: Context) : VoiceProvider {
                 onError("Sir, voice service temporarily unavailable hai.")
                 return@withContext
             }
+
+            engine.setPitch(if (prefs?.activeCompanion == "eren") 0.82f else 1.05f)
 
             val utteranceId = UUID.randomUUID().toString()
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {

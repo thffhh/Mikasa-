@@ -25,7 +25,7 @@ class MemoryManager(
         if (!prefs.memoryEnabled || content.isBlank()) return
         dao.insert(MemoryEntry(category = category, content = content))
         if (prefs.cloudMemoryEnabled && category in setOf("preference", "fact", "relationship", "task")) {
-            cloud.saveCloudMemory(category, content)
+            cloud.saveCloudMemory(category, content, prefs.activeCompanion)
         }
     }
 
@@ -33,7 +33,7 @@ class MemoryManager(
         if (!prefs.memoryEnabled) return emptyList()
         val local = dao.getRecent(limit)
         if (!prefs.cloudMemoryEnabled || !cloud.isConfigured() || !cloud.isSignedIn()) return local
-        val remote = cloud.listCloudMemories().getOrNull().orEmpty().map {
+        val remote = cloud.listCloudMemories(prefs.activeCompanion).getOrNull().orEmpty().map {
             MemoryEntry(category = it.source, content = it.content)
         }
         return (remote + local).take(limit)
@@ -50,6 +50,6 @@ class MemoryManager(
 
     suspend fun clearAll() {
         dao.clearAll()
-        if (prefs.cloudMemoryEnabled) cloud.clearCloudMemories()
+        if (prefs.cloudMemoryEnabled) cloud.clearCloudMemories(prefs.activeCompanion)
     }
 }

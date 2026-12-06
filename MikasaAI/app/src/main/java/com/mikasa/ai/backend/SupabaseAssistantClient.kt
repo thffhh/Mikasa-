@@ -17,6 +17,7 @@ data class SupabaseSessionResult(val userEmail: String, val userId: String)
 data class CloudProject(val id: String, val title: String, val description: String, val status: String)
 data class CloudTask(val id: String, val projectId: String?, val title: String, val notes: String, val completed: Boolean, val priority: String)
 data class CloudMemory(val id: String, val title: String, val content: String, val source: String)
+data class StoredChatMessage(val role: String, val content: String)
 
 /** Supabase Auth and authenticated calls to the existing Mikasa Gemini Edge Function. */
 class SupabaseAssistantClient(private val prefs: SecurePrefs) {
@@ -117,7 +118,10 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
                 restCall(
                     "/rest/v1/conversations?id=eq.$conversationId&user_id=eq.$userId",
                     "PATCH",
-                    mapOf("last_message" to assistantText.take(300)),
+                    mapOf(
+                        "last_message" to assistantText.take(300),
+                        "updated_at" to java.time.Instant.now().toString()
+                    ),
                     session
                 )
                 true
@@ -126,6 +130,21 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
                 false
             }
         }
+
+    suspend fun loadRecentConversation(companionId: String): Result<List<StoredChatMessage>> = cloudCall {
+        require(companionId in setOf("mikasa", "eren"))
+        val conversationsPath = "/rest/v1/conversations?select=id&user_id=eq.${prefs.supabaseUserId}" +
+            "&companion_id=eq.$companionId&archived=eq.false&temporary=eq.false&order=updated_at.desc&limit=1"
+        val conversations = JsonParser.parseString(restCall(conversationsPath, "GET", null, prefs.supabaseAccessToken)).asJsonArray
+        if (conversations.isEmpty()) return@cloudCall emptyList()
+        val id = conversations[0].asJsonObject.get("id").asString
+        val messagesPath = "/rest/v1/chat_messages?select=role,content&user_id=eq.${prefs.supabaseUserId}" +
+            "&conversation_id=eq.$id&order=created_at.desc&limit=100"
+        JsonParser.parseString(restCall(messagesPath, "GET", null, prefs.supabaseAccessToken)).asJsonArray.toList().asReversed().map { row ->
+            val item = row.asJsonObject
+            StoredChatMessage(item.get("role")?.asString.orEmpty(), item.get("content")?.asString.orEmpty())
+        }
+    }
 
     suspend fun listProjects(): Result<List<CloudProject>> = cloudCall {
         val path = "/rest/v1/user_projects?select=id,title,description,status&user_id=eq.${prefs.supabaseUserId}&order=updated_at.desc&limit=100"
@@ -199,17 +218,19 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
         Unit
     }
 
-    suspend fun listCloudMemories(): Result<List<CloudMemory>> = cloudCall {
+    suspend fun listCloudMemories(companionId: String = "mikasa"): Result<List<CloudMemory>> = cloudCall {
+        require(companionId in setOf("mikasa", "eren"))
         val path = "/rest/v1/companion_memories?select=id,title,content,source&user_id=eq.${prefs.supabaseUserId}" +
-            "&companion_id=eq.mikasa&order=updated_at.desc&limit=100"
+            "&companion_id=eq.$companionId&order=updated_at.desc&limit=100"
         JsonParser.parseString(restCall(path, "GET", null, prefs.supabaseAccessToken)).asJsonArray.map { row ->
             val item = row.asJsonObject
             CloudMemory(item.get("id").asString, item.get("title")?.asString.orEmpty(), item.get("content")?.asString.orEmpty(), item.get("source")?.asString.orEmpty())
         }
     }
 
-    suspend fun saveCloudMemory(category: String, content: String): Result<Unit> = cloudCall {
+    suspend fun saveCloudMemory(category: String, content: String, companionId: String = "mikasa"): Result<Unit> = cloudCall {
         require(category in setOf("preference", "fact", "relationship", "task")) { "Unsupported memory category." }
+        require(companionId in setOf("mikasa", "eren"))
         require(content.isNotBlank()) { "Memory cannot be empty." }
         restCall(
             "/rest/v1/companion_memories",
@@ -217,7 +238,7 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
             listOf(
                 mapOf(
                     "user_id" to prefs.supabaseUserId,
-                    "companion_id" to "mikasa",
+                    "companion_id" to companionId,
                     "title" to content.trim().take(100),
                     "content" to content.trim().take(1000),
                     "source" to category
@@ -228,9 +249,10 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
         Unit
     }
 
-    suspend fun deleteCloudMemory(memoryId: String): Result<Unit> = cloudCall {
+    suspend fun deleteCloudMemory(memoryId: String, companionId: String = "mikasa"): Result<Unit> = cloudCall {
+        require(companionId in setOf("mikasa", "eren"))
         restCall(
-            "/rest/v1/companion_memories?id=eq.$memoryId&user_id=eq.${prefs.supabaseUserId}&companion_id=eq.mikasa",
+            "/rest/v1/companion_memories?id=eq.$memoryId&user_id=eq.${prefs.supabaseUserId}&companion_id=eq.$companionId",
             "DELETE",
             null,
             prefs.supabaseAccessToken
@@ -238,9 +260,10 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
         Unit
     }
 
-    suspend fun clearCloudMemories(): Result<Unit> = cloudCall {
+    suspend fun clearCloudMemories(companionId: String = "mikasa"): Result<Unit> = cloudCall {
+        require(companionId in setOf("mikasa", "eren"))
         restCall(
-            "/rest/v1/companion_memories?user_id=eq.${prefs.supabaseUserId}&companion_id=eq.mikasa",
+            "/rest/v1/companion_memories?user_id=eq.${prefs.supabaseUserId}&companion_id=eq.$companionId",
             "DELETE",
             null,
             prefs.supabaseAccessToken
@@ -369,9 +392,23 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
             "DELETE" -> builder.delete()
             else -> throw IllegalArgumentException("Unsupported REST method")
         }
-        http.newCall(builder.build()).execute().use { response ->
-            val result = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IOException("Conversation sync failed (${response.code}).")
+        val request = builder.build()
+        var response = http.newCall(request).execute()
+        if (response.code == 401 && prefs.supabaseRefreshToken.isNotBlank()) {
+            response.close()
+            val refreshed = requestJson(
+                "/auth/v1/token?grant_type=refresh_token",
+                mapOf("refresh_token" to prefs.supabaseRefreshToken),
+                null
+            )
+            saveSession(refreshed, prefs.supabaseEmail)
+            response = http.newCall(
+                request.newBuilder().header("Authorization", "Bearer ${prefs.supabaseAccessToken}").build()
+            ).execute()
+        }
+        response.use {
+            val result = it.body?.string().orEmpty()
+            if (!it.isSuccessful) throw IOException("Cloud request failed (${it.code}).")
             return result
         }
     }

@@ -156,13 +156,18 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         }
 
         val model = prefs.geminiModel.ifBlank { "gemini-3.8-flash" }
+        val companionId = prefs.activeCompanion
+        val persona = if (companionId == "eren") {
+            "You are EREN, the user's secondary male AI companion. Be direct, curious, technically minded, and clearly distinct from MIKASA. Use the user's language and never pretend to be MIKASA."
+        } else {
+            "You are MIKASA, the user's primary female AI companion. Be warm, calm, capable, and use the user's language."
+        }
         if (backend.isConfigured() && backend.isSignedIn()) {
             val memoryBlock = if (recentMemories.isNotEmpty()) {
                 "Recent memory context:\n" + recentMemories.joinToString("\n") { "- [${it.category}] ${it.content}" }
             } else ""
             val system = """
-                You are MIKASA AI, a futuristic, intelligent personal assistant. Reply naturally and concisely
-                in the user's language. Available actions: CHAT, OPEN_APP, CALL_CONTACT, SEND_MESSAGE,
+                $persona Reply naturally and concisely. Available actions: CHAT, OPEN_APP, CALL_CONTACT, SEND_MESSAGE,
                 PLAY_YOUTUBE, SETTINGS, FLOATING_MODE, IMAGE_ANALYSIS, CAMERA, MEMORY.
                 Never claim an action succeeded unless the app can perform it. Suggest memory only for
                 explicit durable preferences/facts. Never store secrets or sensitive data.
@@ -181,7 +186,7 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
             } catch (_: Exception) {
                 AiCommandResponse(action = "CHAT", reply = text)
             }
-            backend.persistConversationTurn(userText, parsed.reply.ifBlank { text })
+            backend.persistConversationTurn(userText, parsed.reply.ifBlank { text }, companionId)
             return@withContext Result.success(parsed)
         }
         val apiKey = prefs.geminiApiKey
@@ -197,7 +202,7 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         }
 
         val systemInstruction = """
-            You are MIKASA AI, a futuristic, intelligent, JARVIS-style personal AI voice assistant.
+            $persona
             Respond naturally, concisely, and helpfully in the user's language (Hindi/Hinglish/Bengali/English).
             Available actions right now: CHAT, OPEN_APP, CALL_CONTACT, SEND_MESSAGE, PLAY_YOUTUBE, SETTINGS, FLOATING_MODE, IMAGE_ANALYSIS, CAMERA, MEMORY.
             IMAGE_ANALYSIS opens the photo chooser; CAMERA opens Mikasa's visible CameraX screen and asks before transmitting frames. Incoming-call answering is unavailable unless the user opts into Mikasa as the default phone app. Never claim an action succeeded unless the app can perform it.

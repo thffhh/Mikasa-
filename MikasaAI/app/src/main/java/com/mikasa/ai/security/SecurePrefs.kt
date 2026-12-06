@@ -39,6 +39,10 @@ class SecurePrefs(context: Context) {
             }
         set(value) = prefs.edit().putString(KEY_GEMINI_MODEL, value.trim()).apply()
 
+    var activeCompanion: String
+        get() = prefs.getString(KEY_ACTIVE_COMPANION, "mikasa")?.takeIf { it in setOf("mikasa", "eren") } ?: "mikasa"
+        set(value) = prefs.edit().putString(KEY_ACTIVE_COMPANION, if (value == "eren") "eren" else "mikasa").apply()
+
     // Voice Provider Selection: "elevenlabs", "custom", or "system"
     var voiceProviderType: String
         get() = prefs.getString(KEY_VOICE_PROVIDER, PROVIDER_ELEVENLABS) ?: PROVIDER_ELEVENLABS
@@ -52,6 +56,10 @@ class SecurePrefs(context: Context) {
     var elevenLabsVoiceId: String
         get() = prefs.getString(KEY_ELEVENLABS_VOICE_ID, "") ?: ""
         set(value) = prefs.edit().putString(KEY_ELEVENLABS_VOICE_ID, value.trim()).apply()
+
+    var erenElevenLabsVoiceId: String
+        get() = prefs.getString(KEY_EREN_ELEVENLABS_VOICE_ID, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_EREN_ELEVENLABS_VOICE_ID, value.trim()).apply()
 
     // Custom Voice Provider Settings
     var customVoiceEndpoint: String
@@ -129,9 +137,11 @@ class SecurePrefs(context: Context) {
 
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
         private const val KEY_GEMINI_MODEL = "gemini_model"
+        private const val KEY_ACTIVE_COMPANION = "active_companion"
         private const val KEY_VOICE_PROVIDER = "voice_provider_type"
         private const val KEY_ELEVENLABS_API_KEY = "elevenlabs_api_key"
         private const val KEY_ELEVENLABS_VOICE_ID = "elevenlabs_voice_id"
+        private const val KEY_EREN_ELEVENLABS_VOICE_ID = "eren_elevenlabs_voice_id"
         private const val KEY_CUSTOM_VOICE_ENDPOINT = "custom_voice_endpoint"
         private const val KEY_CUSTOM_VOICE_API_KEY = "custom_voice_api_key"
         private const val KEY_CUSTOM_VOICE_ID = "custom_voice_id"

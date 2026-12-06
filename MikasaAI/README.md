@@ -12,6 +12,8 @@ The home screen's **Modules** page lists current features and the requested road
 
 **Modules → Cloud Workspace · Projects & Tasks** uses the signed-in Supabase user's existing owner-only project/task tables. It can create projects, add tasks, and toggle completion. This is a project tracker, not a remote computer or terminal.
 
+The main-screen companion button switches between MIKASA and EREN. They have distinct response instructions, separate signed-in cloud conversation histories and cloud memories, and separate ElevenLabs voice IDs (EREN's is optional; the app falls back to the configured MIKASA voice if it is blank). Android System TTS lowers its pitch for EREN.
+
 ## Open and build
 
 Open this `MikasaAI` folder in Android Studio and let Gradle sync. The project uses Android Gradle Plugin 8.5.2, Kotlin 1.9.24, JDK 17, compile SDK 34, and minimum Android 8.0 (API 26). Install and launch the `app` configuration.

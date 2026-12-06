@@ -20,6 +20,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.mikasa.ai.ai.AiCommandResponse
 import com.mikasa.ai.ai.GeminiClient
+import com.mikasa.ai.backend.StoredChatMessage
+import com.mikasa.ai.backend.SupabaseAssistantClient
 import com.mikasa.ai.commands.CommandRouter
 import com.mikasa.ai.databinding.ActivityMainBinding
 import com.mikasa.ai.floating.FloatingAssistantService
@@ -44,9 +46,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var commandRouter: CommandRouter
     private lateinit var sttManager: SpeechRecognizerManager
     private lateinit var chatAdapter: ChatAdapter
+    private lateinit var cloudClient: SupabaseAssistantClient
 
     private var voiceProvider: VoiceProvider? = null
     private var isContinuousActive = false
+    private var isThinking = false
+    private var lastSignedInState = false
     private var isFloatingRunning = false
     private var pendingContactResponse: AiCommandResponse? = null
     private var pendingImagePrompt = "Describe this image."
@@ -107,6 +112,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         prefs = SecurePrefs(this)
+        cloudClient = SupabaseAssistantClient(prefs)
+        lastSignedInState = cloudClient.isSignedIn()
         geminiClient = GeminiClient(this, prefs)
         memoryManager = MemoryManager(this, prefs)
         commandRouter = CommandRouter(
@@ -119,6 +126,8 @@ class MainActivity : AppCompatActivity() {
         setupRecyclerView()
         setupSpeechRecognizer()
         setupButtons()
+        updateCompanionUi()
+        loadCompanionHistory()
         updateState(AssistantState.IDLE, "Idle")
         if (intent.getBooleanExtra(EXTRA_START_VOICE, false) && !isContinuousActive) checkMicAndStart()
     }
@@ -133,7 +142,7 @@ class MainActivity : AppCompatActivity() {
         voiceProvider?.release()
         voiceProvider = when (prefs.voiceProviderType) {
             SecurePrefs.PROVIDER_CUSTOM -> CustomVoiceProvider(this, prefs)
-            SecurePrefs.PROVIDER_SYSTEM -> SystemTtsProvider(this)
+            SecurePrefs.PROVIDER_SYSTEM -> SystemTtsProvider(this, prefs)
             else -> ElevenLabsProvider(this, prefs)
         }
     }
@@ -141,6 +150,11 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         initVoiceProvider()
+        val isSignedIn = cloudClient.isSignedIn()
+        if (isSignedIn != lastSignedInState) {
+            lastSignedInState = isSignedIn
+            if (isSignedIn) loadCompanionHistory() else chatAdapter.replaceMessages(emptyList())
+        }
     }
 
     private fun setupRecyclerView() {
@@ -175,6 +189,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupButtons() {
+        binding.btnCompanion.setOnClickListener {
+            if (isThinking) {
+                Toast.makeText(this, "Wait for this response before switching companions.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (isContinuousActive) stopAll()
+            voiceProvider?.stop()
+            prefs.activeCompanion = if (prefs.activeCompanion == "mikasa") "eren" else "mikasa"
+            updateCompanionUi()
+            loadCompanionHistory()
+        }
         binding.btnMic.setOnClickListener {
             if (isContinuousActive) {
                 stopAll()
@@ -205,6 +230,34 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnFloating.setOnClickListener {
             toggleFloatingMode()
+        }
+    }
+
+    private fun updateCompanionUi() {
+        val eren = prefs.activeCompanion == "eren"
+        binding.btnCompanion.text = if (eren) "EREN" else "MIKASA"
+        binding.tvCoreInitial.text = if (eren) "E" else "M"
+        binding.tvAppTitle.text = if (eren) "MIKASA AI · EREN" else "MIKASA AI"
+    }
+
+    private fun loadCompanionHistory() {
+        chatAdapter.replaceMessages(emptyList())
+        if (!cloudClient.isConfigured() || !cloudClient.isSignedIn()) return
+        val requestedCompanion = prefs.activeCompanion
+        lifecycleScope.launch {
+            cloudClient.loadRecentConversation(requestedCompanion).onSuccess { messages ->
+                if (prefs.activeCompanion != requestedCompanion || chatAdapter.itemCount > 0) return@onSuccess
+                val speaker = if (requestedCompanion == "eren") "EREN" else "MIKASA"
+                val display = messages.mapNotNull { message ->
+                    when (message.role) {
+                        "user" -> ChatMessage(message.content, isUser = true)
+                        "model" -> ChatMessage(message.content, isUser = false, speaker = speaker)
+                        else -> null
+                    }
+                }
+                chatAdapter.replaceMessages(display)
+                if (display.isNotEmpty()) binding.chatRecyclerView.scrollToPosition(display.lastIndex)
+            }
         }
     }
 
@@ -239,29 +292,35 @@ class MainActivity : AppCompatActivity() {
 
     private fun askGemini(text: String, imageBytes: ByteArray? = null) {
         if (text.isBlank()) return
+        isThinking = true
         chatAdapter.addMessage(ChatMessage(text, isUser = true))
         binding.chatRecyclerView.scrollToPosition(chatAdapter.itemCount - 1)
         updateState(AssistantState.THINKING, "Thinking...")
         lifecycleScope.launch {
-            memoryManager.save("conversation", "User: $text")
-            val memories = memoryManager.getRecentContext(10)
-
-            val result = geminiClient.generateResponse(text, memories, imageBytes)
-            result.fold(
-                onSuccess = { aiResponse ->
-                    saveSuggestedMemories(aiResponse)
-                    when (aiResponse.action.uppercase()) {
-                        "IMAGE_ANALYSIS" -> launchPhotoAnalysis(aiResponse.target)
-                        "CAMERA" -> openLiveCameraVision(aiResponse.target)
-                        "CALL_CONTACT", "SEND_MESSAGE" -> requestContactsOrDeliver(aiResponse)
-                        else -> deliverAssistantResponse(aiResponse)
+            try {
+                memoryManager.save("conversation", "User: $text")
+                val memories = memoryManager.getRecentContext(10)
+                val result = geminiClient.generateResponse(text, memories, imageBytes)
+                isThinking = false
+                result.fold(
+                    onSuccess = { aiResponse ->
+                        saveSuggestedMemories(aiResponse)
+                        when (aiResponse.action.uppercase()) {
+                            "IMAGE_ANALYSIS" -> launchPhotoAnalysis(aiResponse.target)
+                            "CAMERA" -> openLiveCameraVision(aiResponse.target)
+                            "CALL_CONTACT", "SEND_MESSAGE" -> requestContactsOrDeliver(aiResponse)
+                            else -> deliverAssistantResponse(aiResponse)
+                        }
+                    },
+                    onFailure = { err ->
+                        val msg = err.message ?: "Sir, Gemini se response nahi aa raha."
+                        completeAssistantTurn(msg)
                     }
-                },
-                onFailure = { err ->
-                    val msg = err.message ?: "Sir, Gemini se response nahi aa raha."
-                    completeAssistantTurn(msg)
-                }
-            )
+                )
+            } catch (error: Exception) {
+                isThinking = false
+                completeAssistantTurn(error.message ?: "Sir, Gemini se response nahi aa raha.")
+            }
         }
     }
 
@@ -296,7 +355,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             memoryManager.save("conversation", "MIKASA: $reply")
         }
-        chatAdapter.addMessage(ChatMessage(reply, isUser = false))
+        chatAdapter.addMessage(ChatMessage(reply, isUser = false, speaker = prefs.activeCompanion.uppercase()))
         binding.chatRecyclerView.scrollToPosition(chatAdapter.itemCount - 1)
         speakResponse(reply)
     }

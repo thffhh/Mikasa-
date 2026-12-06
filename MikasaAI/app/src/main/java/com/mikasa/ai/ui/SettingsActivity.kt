@@ -70,7 +70,7 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Delete all") { _, _ ->
                     lifecycleScope.launch {
-                        supabaseClient.clearCloudMemories().fold(
+                        supabaseClient.clearCloudMemories(prefs.activeCompanion).fold(
                             onSuccess = { Toast.makeText(this@SettingsActivity, "Cloud memories cleared", Toast.LENGTH_SHORT).show() },
                             onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
                         )
@@ -155,6 +155,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.etHomeAssistantToken.setText(prefs.homeAssistantToken)
         binding.etElevenLabsApiKey.setText(prefs.elevenLabsApiKey)
         binding.etElevenLabsVoiceId.setText(prefs.elevenLabsVoiceId)
+        binding.etErenElevenLabsVoiceId.setText(prefs.erenElevenLabsVoiceId)
         binding.etCustomEndpoint.setText(prefs.customVoiceEndpoint)
         binding.etCustomApiKey.setText(prefs.customVoiceApiKey)
         binding.etCustomVoiceId.setText(prefs.customVoiceId)
@@ -175,6 +176,7 @@ class SettingsActivity : AppCompatActivity() {
         prefs.homeAssistantToken = binding.etHomeAssistantToken.text.toString()
         prefs.elevenLabsApiKey = binding.etElevenLabsApiKey.text.toString()
         prefs.elevenLabsVoiceId = binding.etElevenLabsVoiceId.text.toString()
+        prefs.erenElevenLabsVoiceId = binding.etErenElevenLabsVoiceId.text.toString()
         prefs.customVoiceEndpoint = binding.etCustomEndpoint.text.toString()
         prefs.customVoiceApiKey = binding.etCustomApiKey.text.toString()
         prefs.customVoiceId = binding.etCustomVoiceId.text.toString()
@@ -228,13 +230,13 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showCloudMemories() {
         lifecycleScope.launch {
-            supabaseClient.listCloudMemories().fold(
+            supabaseClient.listCloudMemories(prefs.activeCompanion).fold(
                 onSuccess = { entries ->
                     if (entries.isEmpty()) {
                         Toast.makeText(this@SettingsActivity, "No cloud memories or sign-in required", Toast.LENGTH_SHORT).show()
                     } else {
                         AlertDialog.Builder(this@SettingsActivity)
-                            .setTitle("Cloud memories · tap to delete")
+                            .setTitle("${prefs.activeCompanion.uppercase()} cloud memories · tap to delete")
                             .setItems(entries.map { "${it.source}: ${it.content}" }.toTypedArray()) { _, index ->
                                 val item = entries[index]
                                 AlertDialog.Builder(this@SettingsActivity)
@@ -242,7 +244,7 @@ class SettingsActivity : AppCompatActivity() {
                                     .setNegativeButton("Cancel", null)
                                     .setPositiveButton("Delete") { _, _ ->
                                         lifecycleScope.launch {
-                                            supabaseClient.deleteCloudMemory(item.id).fold(
+                                            supabaseClient.deleteCloudMemory(item.id, prefs.activeCompanion).fold(
                                                 onSuccess = { Toast.makeText(this@SettingsActivity, "Cloud memory deleted", Toast.LENGTH_SHORT).show() },
                                                 onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
                                             )

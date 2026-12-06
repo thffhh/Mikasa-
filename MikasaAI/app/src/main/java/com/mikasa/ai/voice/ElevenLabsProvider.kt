@@ -34,7 +34,9 @@ class ElevenLabsProvider(
         onError: (String) -> Unit
     ) {
         val apiKey = prefs.elevenLabsApiKey
-        val voiceId = prefs.elevenLabsVoiceId
+        val voiceId = if (prefs.activeCompanion == "eren") {
+            prefs.erenElevenLabsVoiceId.ifBlank { prefs.elevenLabsVoiceId }
+        } else prefs.elevenLabsVoiceId
 
         if (apiKey.isBlank() || voiceId.isBlank()) {
             withContext(Dispatchers.Main) {

@@ -9,7 +9,8 @@ import androidx.recyclerview.widget.RecyclerView
 
 data class ChatMessage(
     val text: String,
-    val isUser: Boolean
+    val isUser: Boolean,
+    val speaker: String = "MIKASA"
 )
 
 class ChatAdapter : RecyclerView.Adapter<ChatAdapter.ViewHolder>() {
@@ -19,6 +20,12 @@ class ChatAdapter : RecyclerView.Adapter<ChatAdapter.ViewHolder>() {
     fun addMessage(msg: ChatMessage) {
         items.add(msg)
         notifyItemInserted(items.size - 1)
+    }
+
+    fun replaceMessages(messages: List<ChatMessage>) {
+        items.clear()
+        items.addAll(messages)
+        notifyDataSetChanged()
     }
 
     class ViewHolder(val container: LinearLayout, val textView: TextView) :
@@ -42,7 +49,7 @@ class ChatAdapter : RecyclerView.Adapter<ChatAdapter.ViewHolder>() {
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = items[position]
-        holder.textView.text = if (item.isUser) "You: ${item.text}" else "MIKASA: ${item.text}"
+        holder.textView.text = if (item.isUser) "You: ${item.text}" else "${item.speaker}: ${item.text}"
         holder.container.gravity = if (item.isUser) Gravity.END else Gravity.START
         holder.textView.setTextColor(
             if (item.isUser) Color.parseColor("#E0F7FA") else Color.parseColor("#00E5FF")
