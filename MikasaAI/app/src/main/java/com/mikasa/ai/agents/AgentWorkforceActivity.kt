@@ -90,9 +90,9 @@ class AgentWorkforceActivity : AppCompatActivity() {
                 } else {
                     "DRAFT STEPS FINISHED · RESULTS ARE UNVERIFIED"
                 }
-            } catch (_: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 status.text = "TASK STOPPED · PROGRESS SAVED"
-                throw
+                throw cancelled
             } catch (error: Exception) {
                 status.text = error.message ?: "Task stopped safely."
             } finally {
