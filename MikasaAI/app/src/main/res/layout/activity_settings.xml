@@ -30,6 +30,85 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="MIKASA Cloud Account"
+            android:textColor="#00E5FF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Optional: sign in to use the existing secured Supabase Gemini service. The project publishable key is not a service-role secret. Credentials and session tokens are encrypted on this phone."
+            android:textColor="#9BB5C0"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/etSupabaseUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Supabase project URL (https://...supabase.co)"
+            android:inputType="textUri"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C" />
+
+        <EditText
+            android:id="@+id/etSupabasePublishableKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Supabase publishable key"
+            android:inputType="textPassword"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C" />
+
+        <EditText
+            android:id="@+id/etSupabaseEmail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Account email"
+            android:inputType="textEmailAddress"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C" />
+
+        <EditText
+            android:id="@+id/etSupabasePassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Account password"
+            android:inputType="textPassword"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C" />
+
+        <TextView
+            android:id="@+id/tvSupabaseSession"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:textColor="#9BB5C0"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnSupabaseSignIn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Sign in" />
+
+        <Button
+            android:id="@+id/btnSupabaseSignUp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Create account" />
+
+        <Button
+            android:id="@+id/btnSupabaseSignOut"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Sign out" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="Home Assistant Integration"
             android:textColor="#00E5FF"

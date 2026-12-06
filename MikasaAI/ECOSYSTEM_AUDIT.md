@@ -6,7 +6,8 @@ Audit date: 2026-12-06. The work is on `development/autonomous-ecosystem`; recov
 
 - Native Android app: Kotlin, Android Gradle Plugin 8.5.2, Kotlin 1.9.24, compile SDK 34, min SDK 26, target SDK 34. Android 11 / API 30 and ARM64 are within the declared platform range, but the Infinix Hot 11S has not been physically tested here.
 - Existing UI: dark Mikasa home screen with animated core, waveform, conversation list, Settings, Modules, floating overlay, CameraX screen, and in-call screens.
-- Existing AI: one Gemini `generateContent` client using a user-entered key. There is no backend, account sign-in/authentication, EREN implementation, agent executor, or cloud orchestration service.
+- Existing native repository AI: Gemini `generateContent` client using a user-entered key. Separately, the connected Supabase account contains an active `mikasa-ai` project with Supabase Auth, RLS-enabled tables for MIKASA/EREN characters, conversations, chat messages, memories, workspace, projects, tasks, and audit/action logs, plus the JWT-protected `mikasa-gemini-chat` Edge Function. Server Gemini-secret configuration and a working user account were not verifiable from the project metadata.
+- Existing backend presence does not mean the native app had been connected to it: before this branch's cloud integration, its Gemini client used only the direct user key and had no Supabase sign-in.
 - Existing voice: Android SpeechRecognizer, ElevenLabs, Android System TTS, and configurable custom HTTP TTS. Turn-by-turn continuous listening works while active; full-duplex Gemini Live is absent.
 - Existing memory: one Room database at schema version 1, with conversation/fact entries. Settings can view/delete/clear entries and disable memory. Credentials and settings are in EncryptedSharedPreferences.
 - Existing actions: Android app launch, YouTube search, contact lookup, dialer handoff, WhatsApp draft, Settings/floating mode, photo analysis, opt-in CameraX frame analysis, and opt-in incoming-call handling behind Android's default dialer role.
@@ -14,7 +15,7 @@ Audit date: 2026-12-06. The work is on `development/autonomous-ecosystem`; recov
 
 ## Not present in the inspected repository
 
-There is no EREN persona/history, login system, server API, cloud database, task queue, cloud browser/computer, business/e-commerce data model, social platform integration, Home Assistant/Matter/MQTT client, plugin runtime/marketplace, website-builder service, coding terminal, OTA module loader, financial/HR system, or signed-release/update setup. GitHub integration is repository CI plus the developer helper, not an in-app authenticated coding agent. No production/cloud credentials or provider accounts are configured in this repository.
+The native app repository does not yet consume the backend's EREN persona table or persist its conversation and memory to Supabase. There is no task queue, cloud browser/computer, business/e-commerce data model, social platform integration, plugin runtime/marketplace, website-builder service, coding terminal, OTA module loader, financial/HR system, or signed-release/update setup. GitHub integration is repository CI plus the developer helper, not an in-app authenticated coding agent. No user session, server Gemini secret status, or third-party provider accounts were verified.
 
 ## Compatibility and data safeguards
 
@@ -39,6 +40,9 @@ There is no EREN persona/history, login system, server API, cloud database, task
 - The in-app Agent Workforce screen stores plans/results, allows a foreground run or cancellation, and labels outputs unverified. Interrupted running steps become paused and can be resumed.
 - An HTTPS-only in-app WebView browser adds up to five tabs, encrypted bookmark/history lists, file-picker uploads, Android DownloadManager downloads, and handoff to the external browser. TLS errors, insecure HTTP, web media/location permissions, and unneeded URI schemes are blocked.
 - A Home Assistant REST adapter reads entity state and supports confirmed tap-to-toggle for light, switch, fan, and input_boolean entities. Its HTTPS URL/token are stored in encrypted preferences; unconfigured servers do not trigger external calls.
+- Supabase settings now accept the project URL and publishable key, offer email/password sign-in and account creation, store user access/refresh tokens in encrypted preferences, and allow sign-out. The existing authenticated `mikasa-gemini-chat` Edge Function is preferred for MIKASA and EREN task-generation calls when a session is active; the pre-existing direct Gemini-key route remains as a fallback when cloud sign-in is not configured. No service-role key is placed in the app.
 - The workflow/report does not claim browser use, code edits, deployment, device control, purchases, or any other unsupported external execution.
+
+The Supabase client integration requires the user to provide the publishable key and a valid account. The Edge Function also requires the server-side `GEMINI_API_KEY` secret; its configuration could not be verified here.
 
 The requested ecosystem is larger than the current repo and cannot be truthfully delivered as one app-only code change without configured cloud services and external accounts. This audit records the real starting point and current local/task/browser/Home Assistant integrations. Later phases need real backend endpoints, OAuth/account setup, service-specific permissions, budgets, and rollback before their UI can be described as operational.

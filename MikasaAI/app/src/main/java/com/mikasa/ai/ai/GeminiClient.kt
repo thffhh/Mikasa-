@@ -8,6 +8,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.mikasa.ai.agents.AgentTaskPlan
 import com.mikasa.ai.agents.AgentPlanValidator
+import com.mikasa.ai.backend.SupabaseAssistantClient
 import com.mikasa.ai.memory.MemoryEntry
 import com.mikasa.ai.security.SecurePrefs
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,7 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         .build()
 
     private val gson = Gson()
+    private val backend = SupabaseAssistantClient(prefs)
 
     /** Plans bounded, reviewable AI work. This does not execute Android or external actions. */
     suspend fun planAgentTasks(goal: String): Result<List<AgentTaskPlan>> {
@@ -101,9 +103,16 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         userContent: String,
         json: Boolean
     ): Result<String> = withContext(Dispatchers.IO) {
-        val apiKey = prefs.geminiApiKey
-        if (apiKey.isBlank()) return@withContext Result.failure(Exception("Gemini API Key Settings mein configure kijiye."))
         if (!hasInternetConnection()) return@withContext Result.failure(Exception("Internet connection check kijiye."))
+        if (backend.isConfigured() && backend.isSignedIn()) {
+            return@withContext backend.generate(
+                systemInstruction,
+                userContent,
+                prefs.geminiModel,
+            )
+        }
+        val apiKey = prefs.geminiApiKey
+        if (apiKey.isBlank()) return@withContext Result.failure(Exception("Supabase sign in ya Gemini API Key Settings mein configure kijiye."))
         try {
             val payload = mutableMapOf<String, Any>(
                 "systemInstruction" to mapOf("parts" to listOf(mapOf("text" to systemInstruction))),
@@ -142,15 +151,41 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         recentMemories: List<MemoryEntry> = emptyList(),
         imageBytes: ByteArray? = null
     ): Result<AiCommandResponse> = withContext(Dispatchers.IO) {
-        val apiKey = prefs.geminiApiKey
-        if (apiKey.isBlank()) {
-            return@withContext Result.failure(Exception("Gemini API Key Settings mein configure kijiye."))
-        }
         if (!hasInternetConnection()) {
             return@withContext Result.failure(Exception("Internet connection check kijiye."))
         }
 
         val model = prefs.geminiModel.ifBlank { "gemini-3.8-flash" }
+        if (backend.isConfigured() && backend.isSignedIn()) {
+            val memoryBlock = if (recentMemories.isNotEmpty()) {
+                "Recent memory context:\\n" + recentMemories.joinToString("\\n") { "- [${it.category}] ${it.content}" }
+            } else ""
+            val system = """
+                You are MIKASA AI, a futuristic, intelligent personal assistant. Reply naturally and concisely
+                in the user's language. Available actions: CHAT, OPEN_APP, CALL_CONTACT, SEND_MESSAGE,
+                PLAY_YOUTUBE, SETTINGS, FLOATING_MODE, IMAGE_ANALYSIS, CAMERA, MEMORY.
+                Never claim an action succeeded unless the app can perform it. Suggest memory only for
+                explicit durable preferences/facts. Never store secrets or sensitive data.
+                Return only valid JSON with fields action, target, message, reply, memories.
+                $memoryBlock
+            """.trimIndent()
+            val prompt = """
+                User: $userText
+                Return an object matching: {"action":"CHAT","target":"","message":"","reply":"...","memories":[]}
+            """.trimIndent()
+            val response = backend.generate(system, prompt, model, imageBytes)
+            return@withContext response.mapCatching { text ->
+                try {
+                    gson.fromJson(text, AiCommandResponse::class.java)
+                } catch (_: Exception) {
+                    AiCommandResponse(action = "CHAT", reply = text)
+                }
+            }
+        }
+        val apiKey = prefs.geminiApiKey
+        if (apiKey.isBlank()) {
+            return@withContext Result.failure(Exception("Supabase sign in ya Gemini API Key Settings mein configure kijiye."))
+        }
         val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
 
         val memoryBlock = if (recentMemories.isNotEmpty()) {

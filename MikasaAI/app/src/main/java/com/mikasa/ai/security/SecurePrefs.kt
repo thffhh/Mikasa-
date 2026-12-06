@@ -88,6 +88,36 @@ class SecurePrefs(context: Context) {
         get() = prefs.getBoolean(KEY_MEMORY_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_MEMORY_ENABLED, value).apply()
 
+    // Supabase client configuration and user session are distinct from provider API secrets.
+    var supabaseUrl: String
+        get() = prefs.getString(KEY_SUPABASE_URL, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SUPABASE_URL, value.trim().trimEnd('/')).apply()
+
+    var supabasePublishableKey: String
+        get() = prefs.getString(KEY_SUPABASE_PUBLISHABLE_KEY, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SUPABASE_PUBLISHABLE_KEY, value.trim()).apply()
+
+    var supabaseEmail: String
+        get() = prefs.getString(KEY_SUPABASE_EMAIL, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SUPABASE_EMAIL, value.trim()).apply()
+
+    var supabaseAccessToken: String
+        get() = prefs.getString(KEY_SUPABASE_ACCESS_TOKEN, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SUPABASE_ACCESS_TOKEN, value).apply()
+
+    var supabaseRefreshToken: String
+        get() = prefs.getString(KEY_SUPABASE_REFRESH_TOKEN, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SUPABASE_REFRESH_TOKEN, value).apply()
+
+    var supabaseUserId: String
+        get() = prefs.getString(KEY_SUPABASE_USER_ID, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SUPABASE_USER_ID, value).apply()
+
+    fun clearSupabaseSession() {
+        prefs.edit().remove(KEY_SUPABASE_ACCESS_TOKEN).remove(KEY_SUPABASE_REFRESH_TOKEN)
+            .remove(KEY_SUPABASE_USER_ID).apply()
+    }
+
     companion object {
         const val PROVIDER_ELEVENLABS = "elevenlabs"
         const val PROVIDER_CUSTOM = "custom"
@@ -106,5 +136,11 @@ class SecurePrefs(context: Context) {
         private const val KEY_BROWSER_BOOKMARKS = "browser_bookmarks"
         private const val KEY_BROWSER_HISTORY = "browser_history"
         private const val KEY_MEMORY_ENABLED = "memory_enabled"
+        private const val KEY_SUPABASE_URL = "supabase_url"
+        private const val KEY_SUPABASE_PUBLISHABLE_KEY = "supabase_publishable_key"
+        private const val KEY_SUPABASE_EMAIL = "supabase_email"
+        private const val KEY_SUPABASE_ACCESS_TOKEN = "supabase_access_token"
+        private const val KEY_SUPABASE_REFRESH_TOKEN = "supabase_refresh_token"
+        private const val KEY_SUPABASE_USER_ID = "supabase_user_id"
     }
 }

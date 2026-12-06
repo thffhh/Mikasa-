@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.mikasa.ai.R
+import com.mikasa.ai.backend.SupabaseAssistantClient
 import com.mikasa.ai.databinding.ActivitySettingsBinding
 import com.mikasa.ai.memory.MemoryManager
 import com.mikasa.ai.security.SecurePrefs
@@ -37,6 +38,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var prefs: SecurePrefs
     private lateinit var memoryManager: MemoryManager
+    private lateinit var supabaseClient: SupabaseAssistantClient
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +47,7 @@ class SettingsActivity : AppCompatActivity() {
 
         prefs = SecurePrefs(this)
         memoryManager = MemoryManager(this, prefs)
+        supabaseClient = SupabaseAssistantClient(prefs)
 
         loadSettings()
 
@@ -60,6 +63,13 @@ class SettingsActivity : AppCompatActivity() {
         }
         binding.btnViewMemory.setOnClickListener { showMemories() }
         binding.btnRequestDialerRole.setOnClickListener { prepareDefaultDialerRole() }
+        binding.btnSupabaseSignIn.setOnClickListener { authenticateSupabase(createAccount = false) }
+        binding.btnSupabaseSignUp.setOnClickListener { authenticateSupabase(createAccount = true) }
+        binding.btnSupabaseSignOut.setOnClickListener {
+            supabaseClient.signOut()
+            updateSupabaseStatus()
+            Toast.makeText(this, "Signed out", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun prepareDefaultDialerRole() {
@@ -118,6 +128,10 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun loadSettings() {
         binding.etGeminiApiKey.setText(prefs.geminiApiKey)
+        binding.etSupabaseUrl.setText(prefs.supabaseUrl)
+        binding.etSupabasePublishableKey.setText(prefs.supabasePublishableKey)
+        binding.etSupabaseEmail.setText(prefs.supabaseEmail)
+        updateSupabaseStatus()
         binding.etHomeAssistantUrl.setText(prefs.homeAssistantUrl)
         binding.etHomeAssistantToken.setText(prefs.homeAssistantToken)
         binding.etElevenLabsApiKey.setText(prefs.elevenLabsApiKey)
@@ -136,6 +150,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun saveSettings() {
         prefs.geminiApiKey = binding.etGeminiApiKey.text.toString()
+        saveSupabaseConfig()
         prefs.homeAssistantUrl = binding.etHomeAssistantUrl.text.toString()
         prefs.homeAssistantToken = binding.etHomeAssistantToken.text.toString()
         prefs.elevenLabsApiKey = binding.etElevenLabsApiKey.text.toString()
@@ -153,5 +168,40 @@ class SettingsActivity : AppCompatActivity() {
 
         Toast.makeText(this, "Settings saved securely", Toast.LENGTH_SHORT).show()
         finish()
+    }
+
+    private fun saveSupabaseConfig() {
+        prefs.supabaseUrl = binding.etSupabaseUrl.text.toString()
+        prefs.supabasePublishableKey = binding.etSupabasePublishableKey.text.toString()
+        prefs.supabaseEmail = binding.etSupabaseEmail.text.toString()
+    }
+
+    private fun authenticateSupabase(createAccount: Boolean) {
+        saveSupabaseConfig()
+        val email = binding.etSupabaseEmail.text.toString()
+        val password = binding.etSupabasePassword.text.toString()
+        binding.btnSupabaseSignIn.isEnabled = false
+        binding.btnSupabaseSignUp.isEnabled = false
+        lifecycleScope.launch {
+            val result = supabaseClient.signIn(email, password, createAccount)
+            binding.btnSupabaseSignIn.isEnabled = true
+            binding.btnSupabaseSignUp.isEnabled = true
+            result.onSuccess {
+                binding.etSupabasePassword.text?.clear()
+                updateSupabaseStatus()
+                Toast.makeText(this@SettingsActivity, "Signed in. Cloud Gemini is ready.", Toast.LENGTH_LONG).show()
+            }.onFailure {
+                updateSupabaseStatus()
+                Toast.makeText(this@SettingsActivity, it.message ?: "Sign-in failed", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun updateSupabaseStatus() {
+        binding.tvSupabaseSession.text = when {
+            supabaseClient.isSignedIn() -> "Signed in: ${prefs.supabaseEmail}. Cloud AI is enabled."
+            supabaseClient.isConfigured() -> "Cloud is configured. Sign in to enable the server Gemini function."
+            else -> "Not connected. Configure project URL and publishable key to use cloud sign-in."
+        }
     }
 }
