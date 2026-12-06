@@ -1,0 +1,83 @@
+package com.mikasa.ai.security
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+
+/**
+ * Encrypted local storage for API keys and assistant configuration.
+ * Gemini, ElevenLabs, and Custom Voice Provider credentials are stored
+ * under distinct keys and never hard-coded or logged.
+ */
+class SecurePrefs(context: Context) {
+
+    private val masterKey = MasterKey.Builder(context)
+        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+        .build()
+
+    private val prefs: SharedPreferences = EncryptedSharedPreferences.create(
+        context,
+        "mikasa_secure_prefs",
+        masterKey,
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+    )
+
+    // Gemini Settings
+    var geminiApiKey: String
+        get() = prefs.getString(KEY_GEMINI_API_KEY, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_GEMINI_API_KEY, value.trim()).apply()
+
+    var geminiModel: String
+        get() = prefs.getString(KEY_GEMINI_MODEL, "gemini-2.0-flash") ?: "gemini-2.0-flash"
+        set(value) = prefs.edit().putString(KEY_GEMINI_MODEL, value.trim()).apply()
+
+    // Voice Provider Selection: "elevenlabs", "custom", or "system"
+    var voiceProviderType: String
+        get() = prefs.getString(KEY_VOICE_PROVIDER, PROVIDER_ELEVENLABS) ?: PROVIDER_ELEVENLABS
+        set(value) = prefs.edit().putString(KEY_VOICE_PROVIDER, value).apply()
+
+    // ElevenLabs Settings
+    var elevenLabsApiKey: String
+        get() = prefs.getString(KEY_ELEVENLABS_API_KEY, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_ELEVENLABS_API_KEY, value.trim()).apply()
+
+    var elevenLabsVoiceId: String
+        get() = prefs.getString(KEY_ELEVENLABS_VOICE_ID, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_ELEVENLABS_VOICE_ID, value.trim()).apply()
+
+    // Custom Voice Provider Settings
+    var customVoiceEndpoint: String
+        get() = prefs.getString(KEY_CUSTOM_VOICE_ENDPOINT, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CUSTOM_VOICE_ENDPOINT, value.trim()).apply()
+
+    var customVoiceApiKey: String
+        get() = prefs.getString(KEY_CUSTOM_VOICE_API_KEY, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CUSTOM_VOICE_API_KEY, value.trim()).apply()
+
+    var customVoiceId: String
+        get() = prefs.getString(KEY_CUSTOM_VOICE_ID, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CUSTOM_VOICE_ID, value.trim()).apply()
+
+    // Memory Settings
+    var memoryEnabled: Boolean
+        get() = prefs.getBoolean(KEY_MEMORY_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_MEMORY_ENABLED, value).apply()
+
+    companion object {
+        const val PROVIDER_ELEVENLABS = "elevenlabs"
+        const val PROVIDER_CUSTOM = "custom"
+        const val PROVIDER_SYSTEM = "system"
+
+        private const val KEY_GEMINI_API_KEY = "gemini_api_key"
+        private const val KEY_GEMINI_MODEL = "gemini_model"
+        private const val KEY_VOICE_PROVIDER = "voice_provider_type"
+        private const val KEY_ELEVENLABS_API_KEY = "elevenlabs_api_key"
+        private const val KEY_ELEVENLABS_VOICE_ID = "elevenlabs_voice_id"
+        private const val KEY_CUSTOM_VOICE_ENDPOINT = "custom_voice_endpoint"
+        private const val KEY_CUSTOM_VOICE_API_KEY = "custom_voice_api_key"
+        private const val KEY_CUSTOM_VOICE_ID = "custom_voice_id"
+        private const val KEY_MEMORY_ENABLED = "memory_enabled"
+    }
+}

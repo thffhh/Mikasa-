@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.MikasaAI" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#00E5FF</item>
+        <item name="colorOnPrimary">#050B14</item>
+        <item name="android:statusBarColor">#050B14</item>
+        <item name="android:navigationBarColor">#050B14</item>
+    </style>
+</resources>
