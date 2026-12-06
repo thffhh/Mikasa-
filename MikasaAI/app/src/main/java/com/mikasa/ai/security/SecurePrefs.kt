@@ -30,7 +30,13 @@ class SecurePrefs(context: Context) {
         set(value) = prefs.edit().putString(KEY_GEMINI_API_KEY, value.trim()).apply()
 
     var geminiModel: String
-        get() = prefs.getString(KEY_GEMINI_MODEL, "gemini-2.0-flash") ?: "gemini-2.0-flash"
+        get() = (prefs.getString(KEY_GEMINI_MODEL, "gemini-3.8-flash") ?: "gemini-3.8-flash")
+            .let { saved ->
+                if (saved == "gemini-2.0-flash") {
+                    prefs.edit().putString(KEY_GEMINI_MODEL, "gemini-3.8-flash").apply()
+                    "gemini-3.8-flash"
+                } else saved
+            }
         set(value) = prefs.edit().putString(KEY_GEMINI_MODEL, value.trim()).apply()
 
     // Voice Provider Selection: "elevenlabs", "custom", or "system"

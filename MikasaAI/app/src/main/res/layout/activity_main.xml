@@ -119,14 +119,21 @@
             android:id="@+id/btnMic"
             android:layout_width="0dp"
             android:layout_height="54dp"
-            android:layout_weight="1"
-            android:text="START CONVERSATION" />
+            android:layout_weight="1.15"
+            android:text="START" />
+        <Button
+            android:id="@+id/btnImage"
+            android:layout_width="0dp"
+            android:layout_height="54dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="0.85"
+            android:text="IMAGE" />
         <Button
             android:id="@+id/btnStopSpeaking"
             android:layout_width="0dp"
             android:layout_height="54dp"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:text="STOP VOICE" />
+            android:text="STOP" />
     </LinearLayout>
 </LinearLayout>

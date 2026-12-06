@@ -26,6 +26,7 @@ class SpeechRecognizerManager(
 
     fun startListening(continuous: Boolean = true) {
         continuousMode = continuous
+        if (isListening) return
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             onError("Speech recognition is not available on this device.")
             return
@@ -48,7 +49,13 @@ class SpeechRecognizerManager(
 
         isListening = true
         onListeningStateChanged(true)
-        recognizer?.startListening(intent)
+        try {
+            recognizer?.startListening(intent)
+        } catch (_: Exception) {
+            isListening = false
+            onListeningStateChanged(false)
+            onError("Speech recognition start nahi ho paya. Dobara try kijiye.")
+        }
     }
 
     fun stopListening() {

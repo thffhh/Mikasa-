@@ -27,15 +27,16 @@ class CommandRouter(
             "CALL_CONTACT" -> {
                 val number = ContactsHelper.findPhoneNumber(context, response.target)
                 if (number != null && CallManager.startCall(context, number)) {
-                    response.reply
+                    "Dialer mein ${response.target} ka number khol diya hai. Review karke call dabaiye."
                 } else {
-                    "Contact nahi mila ya Call/Contacts permission required hai."
+                    "Contact nahi mila. Contacts permission di hai to contact name check kijiye."
                 }
             }
             "SEND_MESSAGE" -> {
                 val number = ContactsHelper.findPhoneNumber(context, response.target)
                 val ok = MessagingManager.openWhatsAppMessage(context, number, response.message)
-                if (ok) response.reply else "Messaging app open nahi ho paya."
+                if (ok) "WhatsApp mein message draft khol diya hai. Review karke Send dabaiye."
+                else "WhatsApp message draft open nahi ho paya."
             }
             "SETTINGS" -> {
                 onOpenSettings()

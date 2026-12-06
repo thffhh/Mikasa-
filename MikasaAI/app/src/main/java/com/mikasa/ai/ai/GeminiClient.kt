@@ -1,6 +1,9 @@
 package com.mikasa.ai.ai
 
 import android.util.Base64
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.mikasa.ai.memory.MemoryEntry
@@ -17,10 +20,18 @@ data class AiCommandResponse(
     val action: String = "CHAT",
     val target: String = "",
     val message: String = "",
-    val reply: String = ""
+    val reply: String = "",
+    val memories: List<MemorySuggestion>? = null
 )
 
-class GeminiClient(private val prefs: SecurePrefs) {
+data class MemorySuggestion(
+    val category: String = "fact",
+    val content: String = ""
+)
+
+class GeminiClient(context: Context, private val prefs: SecurePrefs) {
+
+    private val appContext = context.applicationContext
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -38,9 +49,12 @@ class GeminiClient(private val prefs: SecurePrefs) {
         if (apiKey.isBlank()) {
             return@withContext Result.failure(Exception("Gemini API Key Settings mein configure kijiye."))
         }
+        if (!hasInternetConnection()) {
+            return@withContext Result.failure(Exception("Internet connection check kijiye."))
+        }
 
-        val model = prefs.geminiModel.ifBlank { "gemini-2.0-flash" }
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
+        val model = prefs.geminiModel.ifBlank { "gemini-3.8-flash" }
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
 
         val memoryBlock = if (recentMemories.isNotEmpty()) {
             "Recent memory context:\n" + recentMemories.joinToString("\n") { "- [${it.category}] ${it.content}" }
@@ -51,14 +65,16 @@ class GeminiClient(private val prefs: SecurePrefs) {
         val systemInstruction = """
             You are MIKASA AI, a futuristic, intelligent, JARVIS-style personal AI voice assistant.
             Respond naturally, concisely, and helpfully in the user's language (Hindi/Hinglish/Bengali/English).
-            Available actions right now: CHAT, OPEN_APP, CALL_CONTACT, SEND_MESSAGE, PLAY_YOUTUBE, SETTINGS, FLOATING_MODE.
-            For camera, image analysis, incoming-call answering, or any unavailable feature, use CHAT and explain that it is not available yet. Never claim an action succeeded unless the app can perform it.
+            Available actions right now: CHAT, OPEN_APP, CALL_CONTACT, SEND_MESSAGE, PLAY_YOUTUBE, SETTINGS, FLOATING_MODE, IMAGE_ANALYSIS, CAMERA, MEMORY.
+            IMAGE_ANALYSIS opens the photo chooser; CAMERA opens Android's system camera to capture one image. Incoming-call answering and continuous camera vision are unavailable. Never claim an action succeeded unless the app can perform it.
+            Suggest a memory only when the user clearly states durable information or a preference to remember. Do not infer facts from questions. Never save passwords, API keys, payment details, precise addresses, or sensitive health information. Return an empty memories array when there is nothing useful to remember.
             Always output ONLY valid JSON with these fields:
             {
-              "action": "CHAT | OPEN_APP | CALL_CONTACT | SEND_MESSAGE | PLAY_YOUTUBE | SETTINGS | FLOATING_MODE",
+              "action": "CHAT | OPEN_APP | CALL_CONTACT | SEND_MESSAGE | PLAY_YOUTUBE | SETTINGS | FLOATING_MODE | IMAGE_ANALYSIS | CAMERA | MEMORY",
               "target": "app name, contact name, or search query if applicable, else empty string",
               "message": "message body if SEND_MESSAGE, else empty string",
-              "reply": "natural spoken response for the user"
+              "reply": "natural spoken response for the user",
+              "memories": [{"category":"preference | fact | relationship | task","content":"short explicit memory"}]
             }
             $memoryBlock
         """.trimIndent()
@@ -71,7 +87,7 @@ class GeminiClient(private val prefs: SecurePrefs) {
             parts.add(
                 mapOf(
                     "inline_data" to mapOf(
-                        "mime_type" to "image/jpeg",
+                    "mime_type" to "image/jpeg",
                         "data" to base64
                     )
                 )
@@ -94,12 +110,18 @@ class GeminiClient(private val prefs: SecurePrefs) {
 
             val request = Request.Builder()
                 .url(url)
+                .addHeader("x-goog-api-key", apiKey)
                 .post(body)
                 .build()
 
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    return@withContext Result.failure(Exception("Sir, Gemini se response nahi aa raha."))
+                    val message = when (response.code) {
+                        400, 401, 403 -> "Gemini API key check kijiye."
+                        429 -> "Gemini request limit reached hai. Thodi der baad try kijiye."
+                        else -> "Sir, Gemini se response nahi aa raha."
+                    }
+                    return@withContext Result.failure(Exception(message))
                 }
                 val raw = response.body?.string().orEmpty()
                 val root = JsonParser.parseString(raw).asJsonObject
@@ -120,7 +142,20 @@ class GeminiClient(private val prefs: SecurePrefs) {
                 Result.success(parsed)
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Sir, Gemini se response nahi aa raha."))
+            val message = if (e is java.io.IOException) {
+                "Internet connection check kijiye."
+            } else {
+                "Sir, Gemini se response nahi aa raha."
+            }
+            Result.failure(Exception(message))
         }
+    }
+
+    private fun hasInternetConnection(): Boolean {
+        val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return true
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 }

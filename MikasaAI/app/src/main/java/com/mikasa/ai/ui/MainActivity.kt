@@ -3,16 +3,22 @@ package com.mikasa.ai.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.InputType
+import android.widget.EditText
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.mikasa.ai.ai.AiCommandResponse
 import com.mikasa.ai.ai.GeminiClient
 import com.mikasa.ai.commands.CommandRouter
 import com.mikasa.ai.databinding.ActivityMainBinding
@@ -25,6 +31,9 @@ import com.mikasa.ai.voice.SpeechRecognizerManager
 import com.mikasa.ai.voice.SystemTtsProvider
 import com.mikasa.ai.voice.VoiceProvider
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 class MainActivity : AppCompatActivity() {
 
@@ -39,6 +48,8 @@ class MainActivity : AppCompatActivity() {
     private var voiceProvider: VoiceProvider? = null
     private var isContinuousActive = false
     private var isFloatingRunning = false
+    private var pendingContactResponse: AiCommandResponse? = null
+    private var pendingImagePrompt = "Describe this image."
 
     private val micPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -50,13 +61,53 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val contactsPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val pending = pendingContactResponse
+        pendingContactResponse = null
+        if (pending == null) return@registerForActivityResult
+        if (granted) deliverAssistantResponse(pending)
+        else completeAssistantTurn("Contacts permission required hai.")
+    }
+
+    private val photoPicker = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri == null) {
+            resumeListeningOrIdle()
+        } else {
+            lifecycleScope.launch {
+                val bytes = withContext(Dispatchers.IO) { readImageAsJpeg(uri) }
+                if (bytes == null) {
+                    completeAssistantTurn("Sir, photo open nahi ho payi. Dusri image select kijiye.")
+                } else {
+                    askImageQuestion(bytes, pendingImagePrompt)
+                }
+            }
+        }
+    }
+
+    private val cameraCapture = registerForActivityResult(
+        ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap == null) {
+            resumeListeningOrIdle()
+        } else {
+            lifecycleScope.launch {
+                val bytes = withContext(Dispatchers.IO) { bitmapToJpeg(bitmap) }
+                askImageQuestion(bytes, pendingImagePrompt)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         prefs = SecurePrefs(this)
-        geminiClient = GeminiClient(prefs)
+        geminiClient = GeminiClient(this, prefs)
         memoryManager = MemoryManager(this, prefs)
         commandRouter = CommandRouter(
             context = this,
@@ -146,6 +197,8 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
+        binding.btnImage.setOnClickListener { showImageSourceDialog() }
+
         binding.btnModules.setOnClickListener {
             startActivity(Intent(this, ModulesActivity::class.java))
         }
@@ -181,31 +234,155 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleUserSpeech(text: String) {
+        askGemini(text)
+    }
+
+    private fun askGemini(text: String, imageBytes: ByteArray? = null) {
+        if (text.isBlank()) return
         chatAdapter.addMessage(ChatMessage(text, isUser = true))
         binding.chatRecyclerView.scrollToPosition(chatAdapter.itemCount - 1)
         updateState(AssistantState.THINKING, "Thinking...")
-
         lifecycleScope.launch {
             memoryManager.save("conversation", "User: $text")
             val memories = memoryManager.getRecentContext(10)
 
-            val result = geminiClient.generateResponse(text, memories)
+            val result = geminiClient.generateResponse(text, memories, imageBytes)
             result.fold(
                 onSuccess = { aiResponse ->
-                    val reply = commandRouter.route(aiResponse)
-                    memoryManager.save("conversation", "MIKASA: $reply")
-                    chatAdapter.addMessage(ChatMessage(reply, isUser = false))
-                    binding.chatRecyclerView.scrollToPosition(chatAdapter.itemCount - 1)
-
-                    speakResponse(reply)
+                    saveSuggestedMemories(aiResponse)
+                    when (aiResponse.action.uppercase()) {
+                        "IMAGE_ANALYSIS" -> launchPhotoAnalysis(aiResponse.target)
+                        "CAMERA" -> launchCameraAnalysis(aiResponse.target)
+                        "CALL_CONTACT", "SEND_MESSAGE" -> requestContactsOrDeliver(aiResponse)
+                        else -> deliverAssistantResponse(aiResponse)
+                    }
                 },
                 onFailure = { err ->
                     val msg = err.message ?: "Sir, Gemini se response nahi aa raha."
-                    chatAdapter.addMessage(ChatMessage(msg, isUser = false))
-                    speakResponse(msg)
+                    completeAssistantTurn(msg)
                 }
             )
         }
+    }
+
+    private suspend fun saveSuggestedMemories(response: AiCommandResponse) {
+        val allowedCategories = setOf("preference", "fact", "relationship", "task")
+        response.memories.orEmpty().take(5).forEach { memory ->
+            val category = memory.category.trim().lowercase()
+            val content = memory.content.trim().take(400)
+            if (category in allowedCategories && content.isNotBlank()) {
+                memoryManager.save(category, content)
+            }
+        }
+    }
+
+    private fun requestContactsOrDeliver(response: AiCommandResponse) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            deliverAssistantResponse(response)
+        } else {
+            pendingContactResponse = response
+            contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+        }
+    }
+
+    private fun deliverAssistantResponse(response: AiCommandResponse) {
+        val reply = commandRouter.route(response).ifBlank { response.reply }
+        completeAssistantTurn(reply)
+    }
+
+    private fun completeAssistantTurn(reply: String) {
+        lifecycleScope.launch {
+            memoryManager.save("conversation", "MIKASA: $reply")
+        }
+        chatAdapter.addMessage(ChatMessage(reply, isUser = false))
+        binding.chatRecyclerView.scrollToPosition(chatAdapter.itemCount - 1)
+        speakResponse(reply)
+    }
+
+    private fun showImageSourceDialog(initialQuestion: String = "Describe this image.") {
+        AlertDialog.Builder(this)
+            .setTitle("Analyze an image")
+            .setItems(arrayOf("Choose a photo", "Take a photo")) { _, which ->
+                if (which == 0) launchPhotoAnalysis(initialQuestion)
+                else launchCameraAnalysis(initialQuestion)
+            }
+            .setNegativeButton("Cancel") { _, _ -> resumeListeningOrIdle() }
+            .show()
+    }
+
+    private fun launchPhotoAnalysis(question: String) {
+        pendingImagePrompt = question.ifBlank { "Describe this image." }
+        photoPicker.launch("image/*")
+    }
+
+    private fun launchCameraAnalysis(question: String) {
+        pendingImagePrompt = question.ifBlank { "Describe this image." }
+        try {
+            cameraCapture.launch(null)
+        } catch (_: Exception) {
+            completeAssistantTurn("Sir, camera app open nahi ho paya.")
+        }
+    }
+
+    private fun askImageQuestion(imageBytes: ByteArray, suggestedQuestion: String) {
+        val input = EditText(this).apply {
+            hint = "Ask something about this image"
+            setText(suggestedQuestion)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 2
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Ask Mikasa about this image")
+            .setView(input)
+            .setNegativeButton("Cancel") { _, _ -> resumeListeningOrIdle() }
+            .setPositiveButton("Analyze") { _, _ ->
+                val question = input.text.toString().trim().ifBlank { "Describe this image." }
+                askGemini(question, imageBytes)
+            }
+            .show()
+    }
+
+    private fun readImageAsJpeg(uri: Uri): ByteArray? {
+        return try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            val boundsStream = contentResolver.openInputStream(uri) ?: return null
+            boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bitmap = contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            } ?: return null
+            bitmapToJpeg(bitmap).also { bitmap.recycle() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun bitmapToJpeg(bitmap: Bitmap): ByteArray {
+        val longest = maxOf(bitmap.width, bitmap.height).coerceAtLeast(1)
+        val scale = minOf(1f, 1280f / longest)
+        val scaled = if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                bitmap,
+                (bitmap.width * scale).toInt().coerceAtLeast(1),
+                (bitmap.height * scale).toInt().coerceAtLeast(1),
+                true
+            )
+        } else bitmap
+        val output = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 84, output)
+        if (scaled !== bitmap) scaled.recycle()
+        return output.toByteArray()
+    }
+
+    private fun resumeListeningOrIdle() {
+        if (isContinuousActive) sttManager.startListening(continuous = true)
+        else updateState(AssistantState.IDLE, "Idle")
     }
 
     private fun speakResponse(text: String) {

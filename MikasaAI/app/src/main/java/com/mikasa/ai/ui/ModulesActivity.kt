@@ -104,7 +104,7 @@ class ModulesActivity : AppCompatActivity() {
         private val modules = listOf(
             Module("Voice Conversation", "LIMITED", "Hands-free turn-by-turn conversation works while Mikasa is active. Full-duplex, low-latency live call mode is not enabled."),
             Module("Floating Assistant", "READY", "The draggable orb opens Mikasa and starts voice input. Android may restrict microphone use while the app is in the background."),
-            Module("Memory System", "LIMITED", "Conversation notes are stored locally in Room. Settings lets you view, delete, clear, or disable memory; automatic preference and relationship extraction is not available."),
+            Module("Memory System", "READY", "Conversation history and explicit facts, preferences, relationships, and tasks can be stored locally in Room. Settings lets you view, delete, clear, or disable memory."),
             Module("Custom Voice Providers", "READY", "Choose ElevenLabs, Android System TTS, or configure a custom audio endpoint in Settings."),
             Module("Open Android Apps", "READY", "Voice commands can launch installed apps through Android launcher intents."),
             Module("Phone Calls", "LIMITED", "Mikasa can look up a contact and open the system dialer. You confirm and place the call there."),
@@ -112,8 +112,9 @@ class ModulesActivity : AppCompatActivity() {
             Module("YouTube Voice Search", "LIMITED", "Voice commands open YouTube search results. Automatic playback is not enabled."),
             Module("Live Call Mode", "PLANNED", "A real-time streaming voice session with reduced response delay has not been implemented."),
             Module("Incoming Call Assistant", "PLANNED", "Caller prompts and automatic answering are not implemented. Android may require the default phone role and Telecom permissions."),
-            Module("Photo Analysis", "PLANNED", "Photo selection and capture screens are not available yet; image bytes can be passed to the Gemini client by a future flow."),
-            Module("Camera Vision", "PLANNED", "Camera preview and frame analysis are not active. Mikasa does not access or watch the camera."),
+            Module("Photo Analysis", "READY", "Choose a photo or take one with Android's camera app, ask a question, and get a Gemini voice response."),
+            Module("Camera Capture", "LIMITED", "A single image can be captured through Android's camera app and analyzed. Mikasa does not run a continuous camera preview."),
+            Module("Continuous Camera Vision", "PLANNED", "Continuous preview and frame analysis are not active. Mikasa does not watch the camera in the background."),
             Module("Command & Action System", "LIMITED", "The modular router handles app launch, YouTube search, dialer, WhatsApp drafts, Settings, and floating mode. Other actions need their own handlers.")
         )
     }

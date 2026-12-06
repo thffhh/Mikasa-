@@ -13,8 +13,6 @@
 
     <!-- Future Assistant Actions (requested at runtime when needed) -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-permission android:name="android.permission.CAMERA" />
 
     <queries>
         <intent>
