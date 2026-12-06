@@ -3,6 +3,7 @@ package com.mikasa.ai.browser
 import android.app.DownloadManager
 import android.content.Intent
 import android.net.Uri
+import android.net.http.SslError
 import android.os.Bundle
 import android.os.Environment
 import android.view.KeyEvent
@@ -21,7 +22,6 @@ import android.webkit.WebViewClient
 import android.webkit.WebResourceError
 import android.webkit.PermissionRequest
 import android.webkit.GeolocationPermissions
-import android.webkit.SslError
 import android.graphics.Bitmap
 import android.widget.Button
 import android.widget.EditText
@@ -117,7 +117,7 @@ class BrowserActivity : AppCompatActivity() {
                         progress.text = "INSECURE HTTP PAGE BLOCKED"
                         return true
                     }
-                    if (uri.scheme.lowercase() in setOf("mailto", "tel", "sms")) openExternalUri(uri)
+                    if (uri.scheme?.lowercase() in setOf("mailto", "tel", "sms")) openExternalUri(uri)
                     true
                 }
             }
