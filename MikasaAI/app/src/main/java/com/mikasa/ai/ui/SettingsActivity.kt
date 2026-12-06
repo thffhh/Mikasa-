@@ -77,6 +77,22 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 }.show()
         }
+        binding.btnViewCloudHistory.setOnClickListener { showCloudHistory() }
+        binding.btnClearCloudHistory.setOnClickListener {
+            val companion = prefs.activeCompanion
+            AlertDialog.Builder(this)
+                .setTitle("Clear ${companion.uppercase()} cloud conversations?")
+                .setMessage("This permanently removes this companion's saved conversations and messages from your account.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete all") { _, _ ->
+                    lifecycleScope.launch {
+                        supabaseClient.clearCloudConversations(companion).fold(
+                            onSuccess = { Toast.makeText(this@SettingsActivity, "Cloud conversation history cleared", Toast.LENGTH_SHORT).show() },
+                            onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
+                        )
+                    }
+                }.show()
+        }
         binding.btnRequestDialerRole.setOnClickListener { prepareDefaultDialerRole() }
         binding.btnSupabaseSignIn.setOnClickListener { authenticateSupabase(createAccount = false) }
         binding.btnSupabaseSignUp.setOnClickListener { authenticateSupabase(createAccount = true) }
@@ -246,6 +262,38 @@ class SettingsActivity : AppCompatActivity() {
                                         lifecycleScope.launch {
                                             supabaseClient.deleteCloudMemory(item.id, prefs.activeCompanion).fold(
                                                 onSuccess = { Toast.makeText(this@SettingsActivity, "Cloud memory deleted", Toast.LENGTH_SHORT).show() },
+                                                onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
+                                            )
+                                        }
+                                    }.show()
+                            }.setPositiveButton("Close", null).show()
+                    }
+                },
+                onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
+            )
+        }
+    }
+
+    private fun showCloudHistory() {
+        val companion = prefs.activeCompanion
+        lifecycleScope.launch {
+            supabaseClient.listCloudConversations(companion).fold(
+                onSuccess = { entries ->
+                    if (entries.isEmpty()) {
+                        Toast.makeText(this@SettingsActivity, "No cloud conversations for ${companion.uppercase()}", Toast.LENGTH_SHORT).show()
+                    } else {
+                        AlertDialog.Builder(this@SettingsActivity)
+                            .setTitle("${companion.uppercase()} cloud conversations")
+                            .setItems(entries.map { it.title.ifBlank { it.lastMessage }.take(90) }.toTypedArray()) { _, index ->
+                                val entry = entries[index]
+                                AlertDialog.Builder(this@SettingsActivity)
+                                    .setTitle(entry.title.ifBlank { "Conversation" })
+                                    .setMessage(entry.lastMessage)
+                                    .setNegativeButton("Close", null)
+                                    .setPositiveButton("Delete") { _, _ ->
+                                        lifecycleScope.launch {
+                                            supabaseClient.deleteCloudConversation(entry.id).fold(
+                                                onSuccess = { Toast.makeText(this@SettingsActivity, "Conversation deleted", Toast.LENGTH_SHORT).show() },
                                                 onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
                                             )
                                         }

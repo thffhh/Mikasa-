@@ -53,10 +53,11 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
             You are MIKASA, the project manager for a mobile assistant. Turn the user's goal into
             1 to 6 small, useful reasoning or drafting steps. Assign each step to MIKASA (planning,
             user communication, synthesis) or EREN (research, technical analysis, coding guidance).
-            This app currently has no cloud tools, browser automation, business accounts, or remote
-            computer. Do not plan actions that claim to perform purchases, publish content, change
-            repositories, control devices, or send communications. Mark steps requiring external
-            actions with requiresApproval=true and describe them as drafts/recommendations only.
+            The agent task runner does not invoke external tools. Separate app modules can open
+            HTTPS pages, manage signed-in project/task records, or control a configured Home
+            Assistant after explicit user action. Do not claim those modules were used here.
+            Do not plan purchases, publishing, repository changes, device control, or messages as
+            completed actions. Mark external steps as drafts/recommendations requiring approval.
             Return only JSON: {"steps":[{"title":"...","instructions":"...","agent":"MIKASA|EREN","requiresApproval":false}]}.
             Keep each instruction concise and the complete plan within 6 steps.
         """.trimIndent()
@@ -83,9 +84,9 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         }
         val system = """
             $role
-            This Android app currently has no remote tools or execution environment. Do not claim
-            that you browsed, edited files, deployed software, contacted people, controlled devices,
-            made purchases, or verified an external result. Return analysis or draft content only.
+            This agent step does not invoke external tools or a code execution environment. Do not
+            claim that you browsed, edited files, deployed software, contacted people, controlled
+            devices, made purchases, or verified an external result. Return a draft only.
             Flag facts that need independent verification. Be concise and use the user's language.
         """.trimIndent()
         val input = """
@@ -178,7 +179,8 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
                 User: $userText
                 Return an object matching: {"action":"CHAT","target":"","message":"","reply":"...","memories":[]}
             """.trimIndent()
-            val response = backend.generate(system, prompt, model, imageBytes)
+            val history = backend.loadRecentConversation(companionId).getOrNull().orEmpty()
+            val response = backend.generate(system, prompt, model, imageBytes, history)
             if (response.isFailure) return@withContext Result.failure(response.exceptionOrNull()!!)
             val text = response.getOrThrow()
             val parsed = try {

@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.mikasa.ai.security.SecurePrefs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -18,6 +19,7 @@ data class CloudProject(val id: String, val title: String, val description: Stri
 data class CloudTask(val id: String, val projectId: String?, val title: String, val notes: String, val completed: Boolean, val priority: String)
 data class CloudMemory(val id: String, val title: String, val content: String, val source: String)
 data class StoredChatMessage(val role: String, val content: String)
+data class CloudConversation(val id: String, val title: String, val lastMessage: String)
 
 /** Supabase Auth and authenticated calls to the existing Mikasa Gemini Edge Function. */
 class SupabaseAssistantClient(private val prefs: SecurePrefs) {
@@ -41,6 +43,8 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
                 val result = requestJson(endpoint, mapOf("email" to email.trim(), "password" to password), null)
                 saveSession(result, email)
                 Result.success(SupabaseSessionResult(prefs.supabaseEmail, prefs.supabaseUserId))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Result.failure(Exception(e.message ?: "Supabase sign-in failed."))
             }
@@ -125,6 +129,8 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
                     session
                 )
                 true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 // Cloud history is best-effort; a successful assistant answer must remain visible.
                 false
@@ -144,6 +150,41 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
             val item = row.asJsonObject
             StoredChatMessage(item.get("role")?.asString.orEmpty(), item.get("content")?.asString.orEmpty())
         }
+    }
+
+    suspend fun listCloudConversations(companionId: String): Result<List<CloudConversation>> = cloudCall {
+        require(companionId in setOf("mikasa", "eren"))
+        val path = "/rest/v1/conversations?select=id,title,last_message&user_id=eq.${prefs.supabaseUserId}" +
+            "&companion_id=eq.$companionId&archived=eq.false&temporary=eq.false&order=updated_at.desc&limit=100"
+        JsonParser.parseString(restCall(path, "GET", null, prefs.supabaseAccessToken)).asJsonArray.map { row ->
+            val item = row.asJsonObject
+            CloudConversation(
+                item.get("id").asString,
+                item.get("title")?.asString.orEmpty(),
+                item.get("last_message")?.asString.orEmpty()
+            )
+        }
+    }
+
+    suspend fun deleteCloudConversation(conversationId: String): Result<Unit> = cloudCall {
+        restCall(
+            "/rest/v1/conversations?id=eq.$conversationId&user_id=eq.${prefs.supabaseUserId}&companion_id=eq.${prefs.activeCompanion}",
+            "DELETE",
+            null,
+            prefs.supabaseAccessToken
+        )
+        Unit
+    }
+
+    suspend fun clearCloudConversations(companionId: String): Result<Unit> = cloudCall {
+        require(companionId in setOf("mikasa", "eren"))
+        restCall(
+            "/rest/v1/conversations?user_id=eq.${prefs.supabaseUserId}&companion_id=eq.$companionId&temporary=eq.false",
+            "DELETE",
+            null,
+            prefs.supabaseAccessToken
+        )
+        Unit
     }
 
     suspend fun listProjects(): Result<List<CloudProject>> = cloudCall {
@@ -275,6 +316,8 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
         if (!isConfigured() || !isSignedIn()) return@withContext Result.failure(Exception("Settings theke Supabase account-e sign in korun."))
         try {
             Result.success(block())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Cloud workspace request failed."))
         }
@@ -284,13 +327,14 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
         systemInstruction: String,
         prompt: String,
         model: String,
-        imageBytes: ByteArray? = null
+        imageBytes: ByteArray? = null,
+        history: List<StoredChatMessage> = emptyList()
     ): Result<String> = withContext(Dispatchers.IO) {
         if (!isConfigured() || !isSignedIn()) {
             return@withContext Result.failure(Exception("Supabase sign-in required."))
         }
         try {
-            var response = invokeFunction(prefs.supabaseAccessToken, systemInstruction, prompt, model, imageBytes)
+            var response = invokeFunction(prefs.supabaseAccessToken, systemInstruction, prompt, model, imageBytes, history)
             if (response.code == 401 && prefs.supabaseRefreshToken.isNotBlank()) {
                 response.close()
                 val session = requestJson(
@@ -299,7 +343,7 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
                     null
                 )
                 saveSession(session, prefs.supabaseEmail)
-                response = invokeFunction(prefs.supabaseAccessToken, systemInstruction, prompt, model, imageBytes)
+                response = invokeFunction(prefs.supabaseAccessToken, systemInstruction, prompt, model, imageBytes, history)
             }
             response.use {
                 if (!it.isSuccessful) {
@@ -316,6 +360,8 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
                 if (text.isNullOrBlank()) Result.failure(Exception("Server AI response khali chhilo."))
                 else Result.success(text)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: IOException) {
             Result.failure(Exception("Internet connection check kijiye."))
         } catch (e: Exception) {
@@ -328,7 +374,8 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
         systemInstruction: String,
         prompt: String,
         model: String,
-        imageBytes: ByteArray?
+        imageBytes: ByteArray?,
+        history: List<StoredChatMessage>
     ): okhttp3.Response {
         val payload = mutableMapOf<String, Any>(
             "systemInstruction" to systemInstruction.take(12_000),
@@ -338,6 +385,10 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
         if (imageBytes != null) {
             payload["imageBase64"] = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
             payload["imageMimeType"] = "image/jpeg"
+        }
+        payload["history"] = history.takeLast(16).mapNotNull { item ->
+            if (item.role !in setOf("user", "model") || item.content.isBlank()) null
+            else mapOf("role" to item.role, "content" to item.content.take(12_000))
         }
         val body = gson.toJson(payload).toRequestBody("application/json; charset=utf-8".toMediaType())
         val request = Request.Builder()

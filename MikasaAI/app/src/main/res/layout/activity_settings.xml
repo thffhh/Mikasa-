@@ -314,6 +314,19 @@
             android:text="Clear Cloud Memories" />
 
         <Button
+            android:id="@+id/btnViewCloudHistory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="View / Delete Cloud Conversations" />
+
+        <Button
+            android:id="@+id/btnClearCloudHistory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Clear Cloud Conversation History" />
+
+        <Button
             android:id="@+id/btnClearMemory"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

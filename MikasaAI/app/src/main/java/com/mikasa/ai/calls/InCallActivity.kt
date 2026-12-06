@@ -44,7 +44,7 @@ class InCallActivity : AppCompatActivity() {
         val prefs = SecurePrefs(this)
         voiceProvider = when (prefs.voiceProviderType) {
             SecurePrefs.PROVIDER_CUSTOM -> CustomVoiceProvider(this, prefs)
-            SecurePrefs.PROVIDER_SYSTEM -> SystemTtsProvider(this)
+            SecurePrefs.PROVIDER_SYSTEM -> SystemTtsProvider(this, prefs)
             else -> ElevenLabsProvider(this, prefs)
         }
         speechRecognizer = SpeechRecognizerManager(
