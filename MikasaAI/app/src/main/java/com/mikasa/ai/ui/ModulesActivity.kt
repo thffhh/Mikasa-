@@ -111,10 +111,10 @@ class ModulesActivity : AppCompatActivity() {
             Module("WhatsApp Messages", "LIMITED", "Mikasa can prepare a message in WhatsApp. Review and send it in WhatsApp yourself."),
             Module("YouTube Voice Search", "LIMITED", "Voice commands open YouTube search results. Automatic playback is not enabled."),
             Module("Live Call Mode", "PLANNED", "A real-time streaming voice session with reduced response delay has not been implemented."),
-            Module("Incoming Call Assistant", "PLANNED", "Caller prompts and automatic answering are not implemented. Android may require the default phone role and Telecom permissions."),
+            Module("Incoming Call Assistant", "LIMITED", "Optional in Settings. Mikasa requests Android's default phone role, identifies callers when Contacts permission is granted, and answers only after you tap Answer or say yes."),
             Module("Photo Analysis", "READY", "Choose a photo or take one with Android's camera app, ask a question, and get a Gemini voice response."),
-            Module("Camera Capture", "LIMITED", "A single image can be captured through Android's camera app and analyzed. Mikasa does not run a continuous camera preview."),
-            Module("Continuous Camera Vision", "PLANNED", "Continuous preview and frame analysis are not active. Mikasa does not watch the camera in the background."),
+            Module("Camera Capture", "READY", "Mikasa can show an in-app CameraX preview and analyze one frame after you grant Camera permission."),
+            Module("Continuous Camera Vision", "LIMITED", "Opt-in live vision sends one visible camera frame to Gemini about every 12 seconds and speaks the result. Stop it or leave the camera screen to stop uploads."),
             Module("Command & Action System", "LIMITED", "The modular router handles app launch, YouTube search, dialer, WhatsApp drafts, Settings, and floating mode. Other actions need their own handlers.")
         )
     }

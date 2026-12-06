@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#050912">
+
+    <androidx.camera.view.PreviewView
+        android:id="@+id/cameraPreview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:scaleType="fillCenter" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:background="#D9050912">
+            <ImageButton
+                android:id="@+id/btnCameraBack"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Close camera"
+                android:src="@android:drawable/ic_media_previous"
+                android:tint="#86DDF0" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="MIKASA VISION"
+                android:textColor="#E7FBFF"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvCameraStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CAMERA OFF"
+                android:textColor="#80D8FF"
+                android:textSize="10sp"
+                android:letterSpacing="0.08" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="#CC050912"
+            android:padding="10dp"
+            android:text="Live vision is opt-in. When active, one camera frame is sent to Gemini about every 12 seconds. Stop Live Vision or close this screen to stop."
+            android:textColor="#C6DCE4"
+            android:textSize="12sp" />
+
+        <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+        <EditText
+            android:id="@+id/etVisionQuestion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="#E60A1722"
+            android:hint="Ask about what the camera sees"
+            android:inputType="textCapSentences|textMultiLine"
+            android:minHeight="52dp"
+            android:padding="14dp"
+            android:text="Describe what you see."
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/btnAnalyzeFrame"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_weight="1"
+                android:text="ANALYZE FRAME" />
+            <Button
+                android:id="@+id/btnLiveVision"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="START LIVE" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

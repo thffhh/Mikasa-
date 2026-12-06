@@ -2,7 +2,7 @@
 
 Mikasa AI is a Kotlin Android voice assistant with a dark neon interface, hands-free conversation while the app is active, Gemini chat, selectable speech output, local memory controls, and an optional floating launcher.
 
-The home screen's **Modules** page lists current features and the requested roadmap with honest Ready, Limited, and Planned states. It includes app opening, calls, WhatsApp drafts, YouTube voice search, memory, live call mode, incoming calls, photo analysis, camera vision, floating mode, and custom voices. Tap **IMAGE** to choose a photo or take one with the Android camera app, ask Gemini about it, and hear the answer.
+The home screen's **Modules** page lists current features and the requested roadmap with honest Ready, Limited, and Planned states. It includes app opening, calls, WhatsApp drafts, YouTube voice search, memory, live call mode, incoming calls, photo analysis, camera vision, floating mode, and custom voices. Tap **IMAGE** to choose a photo, take a one-shot photo, or open the CameraX preview. Live Vision sends one frame about every 12 seconds only after you explicitly start it; closing the screen stops the camera and uploads.
 
 ## Open and build
 
@@ -19,6 +19,8 @@ Gemini, ElevenLabs, and custom-provider credentials are separate and stored usin
 
 ## Supported actions and boundaries
 
-The modular command router can open installed apps and YouTube search, open Settings/floating mode, prepare WhatsApp messages in a composer, open a phone number in the dialer, and route photo/camera analysis. Sending a message and placing a call remain user-confirmed actions. Contact lookup requests Contacts permission only when needed. The image flow uses Android's system photo picker and camera app. Continuous camera analysis and incoming call answering are not active features; they need additional Android components/roles and explicit user setup. Background microphone behavior depends on Android's restrictions; there is no always-on wake word.
+The modular command router can open installed apps and YouTube search, open Settings/floating mode, prepare WhatsApp messages in a composer, open a phone number in the dialer, and route photo/camera analysis. Sending a message and placing a call remain user-confirmed actions. Contact lookup requests Contacts permission only when needed. Image analysis uses Android's photo picker or a lifecycle-bound CameraX preview. Live frames are opt-in and user-visible. Background microphone behavior depends on Android's restrictions; there is no always-on wake word.
+
+Incoming-call assistance is opt-in under **Settings → Enable Incoming Call Assistant**. Android prompts before Mikasa can become the default phone app; the app declares an `InCallService`, dial screen, and incoming/ongoing call screen for that role. The assistant asks before answering and requires an explicit spoken yes or a button tap. If the role or microphone permission is declined, the normal system dialer remains in control.
 
 Source is organized under `app/src/main/java/com/mikasa/ai/`: `ui`, `voice`, `ai`, `commands`, `actions`, `memory`, `security`, and `floating`. Manifest permissions and Android components are in `app/src/main/AndroidManifest.xml`; screens and theme are under `app/src/main/res/`.

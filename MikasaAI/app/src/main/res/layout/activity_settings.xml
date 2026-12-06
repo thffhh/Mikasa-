@@ -31,6 +31,30 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:text="Incoming Call Assistant"
+            android:textColor="#00E5FF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Optional: make Mikasa your phone app to show incoming caller details and ask before answering. Android will show its default-phone-app prompt."
+            android:textColor="#9BB5C0"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnRequestDialerRole"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Enable Incoming Call Assistant" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="Voice Provider"
             android:textColor="#00E5FF"
             android:textSize="18sp"

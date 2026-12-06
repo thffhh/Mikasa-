@@ -252,7 +252,7 @@ class MainActivity : AppCompatActivity() {
                     saveSuggestedMemories(aiResponse)
                     when (aiResponse.action.uppercase()) {
                         "IMAGE_ANALYSIS" -> launchPhotoAnalysis(aiResponse.target)
-                        "CAMERA" -> launchCameraAnalysis(aiResponse.target)
+                        "CAMERA" -> openLiveCameraVision(aiResponse.target)
                         "CALL_CONTACT", "SEND_MESSAGE" -> requestContactsOrDeliver(aiResponse)
                         else -> deliverAssistantResponse(aiResponse)
                     }
@@ -304,9 +304,12 @@ class MainActivity : AppCompatActivity() {
     private fun showImageSourceDialog(initialQuestion: String = "Describe this image.") {
         AlertDialog.Builder(this)
             .setTitle("Analyze an image")
-            .setItems(arrayOf("Choose a photo", "Take a photo")) { _, which ->
-                if (which == 0) launchPhotoAnalysis(initialQuestion)
-                else launchCameraAnalysis(initialQuestion)
+            .setItems(arrayOf("Choose a photo", "Take one photo", "Open Live Camera Vision")) { _, which ->
+                when (which) {
+                    0 -> launchPhotoAnalysis(initialQuestion)
+                    1 -> launchCameraAnalysis(initialQuestion)
+                    else -> openLiveCameraVision(initialQuestion)
+                }
             }
             .setNegativeButton("Cancel") { _, _ -> resumeListeningOrIdle() }
             .show()
@@ -324,6 +327,14 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             completeAssistantTurn("Sir, camera app open nahi ho paya.")
         }
+    }
+
+    private fun openLiveCameraVision(question: String) {
+        val intent = Intent(this, CameraVisionActivity::class.java).apply {
+            putExtra(CameraVisionActivity.EXTRA_QUESTION, question)
+            putExtra(CameraVisionActivity.EXTRA_START_LIVE_VISION, true)
+        }
+        startActivity(intent)
     }
 
     private fun askImageQuestion(imageBytes: ByteArray, suggestedQuestion: String) {

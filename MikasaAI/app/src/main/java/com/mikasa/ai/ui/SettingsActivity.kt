@@ -1,9 +1,15 @@
 package com.mikasa.ai.ui
 
 import android.os.Bundle
+import android.os.Build
+import android.app.role.RoleManager
+import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.mikasa.ai.R
 import com.mikasa.ai.databinding.ActivitySettingsBinding
@@ -12,6 +18,21 @@ import com.mikasa.ai.security.SecurePrefs
 import kotlinx.coroutines.launch
 
 class SettingsActivity : AppCompatActivity() {
+
+    private val callPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { requestDefaultDialerRole() }
+
+    private val dialerRoleRequest = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        Toast.makeText(
+            this,
+            if (result.resultCode == RESULT_OK) "Mikasa is now the default phone app."
+            else "Default phone app selection was not changed.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
 
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var prefs: SecurePrefs
@@ -38,6 +59,34 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         binding.btnViewMemory.setOnClickListener { showMemories() }
+        binding.btnRequestDialerRole.setOnClickListener { prepareDefaultDialerRole() }
+    }
+
+    private fun prepareDefaultDialerRole() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, "Android default dialer role requires Android 10 or newer.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val required = arrayOf(
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.ANSWER_PHONE_CALLS,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.RECORD_AUDIO
+        )
+        val missing = required.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }.toTypedArray()
+        if (missing.isNotEmpty()) callPermissions.launch(missing) else requestDefaultDialerRole()
+    }
+
+    private fun requestDefaultDialerRole() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val roleManager = getSystemService(RoleManager::class.java)
+        if (roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
+            Toast.makeText(this, "Mikasa is already the default phone app.", Toast.LENGTH_SHORT).show()
+        } else {
+            dialerRoleRequest.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+        }
     }
 
     private fun showMemories() {
