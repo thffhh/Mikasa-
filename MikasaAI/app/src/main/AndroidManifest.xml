@@ -60,6 +60,16 @@
             android:label="Mikasa Agent Workforce" />
 
         <activity
+            android:name=".smarthome.SmartHomeActivity"
+            android:exported="false"
+            android:label="Mikasa Smart Home" />
+
+        <activity
+            android:name=".browser.BrowserActivity"
+            android:exported="false"
+            android:label="Mikasa Browser" />
+
+        <activity
             android:name=".ui.CameraVisionActivity"
             android:exported="false"
             android:label="Mikasa Camera Vision" />

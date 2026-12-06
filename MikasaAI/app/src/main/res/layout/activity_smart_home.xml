@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#050912"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/btnHomeBack"
+            android:layout_width="48dp"
+            android:layout_height="44dp"
+            android:text="‹" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingStart="10dp"
+            android:text="SMART HOME"
+            android:textColor="#E7FBFF"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+        <Button
+            android:id="@+id/btnRefreshHome"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="REFRESH" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvHomeStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="HOME ASSISTANT NOT CONFIGURED"
+        android:textColor="#80D8FF"
+        android:textSize="11sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Uses the Home Assistant REST API over HTTPS. Only explicit taps can control light, switch, fan, and input_boolean entities; other entities are read-only here."
+        android:textColor="#9BB5C0"
+        android:textSize="12sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1">
+        <LinearLayout
+            android:id="@+id/homeEntityList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+</LinearLayout>

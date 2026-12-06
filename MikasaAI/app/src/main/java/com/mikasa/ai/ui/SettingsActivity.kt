@@ -118,6 +118,8 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun loadSettings() {
         binding.etGeminiApiKey.setText(prefs.geminiApiKey)
+        binding.etHomeAssistantUrl.setText(prefs.homeAssistantUrl)
+        binding.etHomeAssistantToken.setText(prefs.homeAssistantToken)
         binding.etElevenLabsApiKey.setText(prefs.elevenLabsApiKey)
         binding.etElevenLabsVoiceId.setText(prefs.elevenLabsVoiceId)
         binding.etCustomEndpoint.setText(prefs.customVoiceEndpoint)
@@ -134,6 +136,8 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun saveSettings() {
         prefs.geminiApiKey = binding.etGeminiApiKey.text.toString()
+        prefs.homeAssistantUrl = binding.etHomeAssistantUrl.text.toString()
+        prefs.homeAssistantToken = binding.etHomeAssistantToken.text.toString()
         prefs.elevenLabsApiKey = binding.etElevenLabsApiKey.text.toString()
         prefs.elevenLabsVoiceId = binding.etElevenLabsVoiceId.text.toString()
         prefs.customVoiceEndpoint = binding.etCustomEndpoint.text.toString()

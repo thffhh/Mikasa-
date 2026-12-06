@@ -40,7 +40,19 @@ class ModulesActivity : AppCompatActivity() {
         }
         list.addView(intro)
 
-        modules.forEach { module -> list.addView(createModuleCard(module)) }
+        modules.forEach { module ->
+            val card = createModuleCard(module)
+            if (module.name == "Smart Home · Home Assistant") {
+                card.setOnClickListener {
+                    startActivity(Intent(this, com.mikasa.ai.smarthome.SmartHomeActivity::class.java))
+                }
+            } else if (module.name == "In-App Browser") {
+                card.setOnClickListener {
+                    startActivity(Intent(this, com.mikasa.ai.browser.BrowserActivity::class.java))
+                }
+            }
+            list.addView(card)
+        }
     }
 
     private fun createModuleCard(module: Module): LinearLayout {
@@ -111,6 +123,8 @@ class ModulesActivity : AppCompatActivity() {
             Module("Floating Assistant", "READY", "The draggable orb opens Mikasa and starts voice input. Android may restrict microphone use while the app is in the background."),
             Module("Memory System", "READY", "Conversation history and explicit facts, preferences, relationships, and tasks can be stored locally in Room. Settings lets you view, delete, clear, or disable memory."),
             Module("MIKASA + EREN Task Planning", "LIMITED", "Create bounded plans, assign text-only drafts to both agent roles, save progress locally, and resume unfinished steps. Outputs are unverified; connected services and real-world execution are not enabled."),
+            Module("Smart Home · Home Assistant", "LIMITED", "Connect an HTTPS Home Assistant server in Settings. View entity states; explicit tap and confirmation can toggle supported lights, switches, fans, and input booleans."),
+            Module("In-App Browser", "LIMITED", "HTTPS browser with up to five tabs, encrypted bookmark/history storage, file upload/download, persisted WebView cookies, and an external-browser handoff. HTTP, geolocation, camera, and microphone web permissions are blocked."),
             Module("Custom Voice Providers", "READY", "Choose ElevenLabs, Android System TTS, or configure a custom audio endpoint in Settings."),
             Module("Open Android Apps", "READY", "Voice commands can launch installed apps through Android launcher intents."),
             Module("Phone Calls", "LIMITED", "Mikasa can look up a contact and open the system dialer. You confirm and place the call there."),

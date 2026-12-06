@@ -31,6 +31,41 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:text="Home Assistant Integration"
+            android:textColor="#00E5FF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="HTTPS only. Create a Home Assistant long-lived access token. The URL and token are stored encrypted on this device."
+            android:textColor="#9BB5C0"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/etHomeAssistantUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="https://home-assistant.example.com"
+            android:inputType="textUri"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C" />
+
+        <EditText
+            android:id="@+id/etHomeAssistantToken"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Home Assistant Long-Lived Token"
+            android:inputType="textPassword"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="Incoming Call Assistant"
             android:textColor="#00E5FF"
             android:textSize="18sp"

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#050912"
+    android:orientation="vertical">
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:fillViewport="false"
+        android:scrollbars="none">
+        <LinearLayout
+            android:id="@+id/browserTabStrip"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp">
+        <Button
+            android:id="@+id/btnBrowserBack"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:minWidth="0dp"
+            android:text="‹" />
+        <Button
+            android:id="@+id/btnBrowserForward"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:minWidth="0dp"
+            android:text="›" />
+        <Button
+            android:id="@+id/btnBrowserReload"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:minWidth="0dp"
+            android:text="↻" />
+        <EditText
+            android:id="@+id/etBrowserAddress"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="#0A1621"
+            android:hint="Search or enter HTTPS address"
+            android:imeOptions="actionGo"
+            android:inputType="textUri"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#78909C"
+            android:textSize="12sp" />
+        <Button
+            android:id="@+id/btnBrowserGo"
+            android:layout_width="48dp"
+            android:layout_height="42dp"
+            android:minWidth="0dp"
+            android:text="GO" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="6dp">
+        <Button
+            android:id="@+id/btnBrowserNewTab"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:text="NEW TAB" />
+        <Button
+            android:id="@+id/btnBrowserBookmark"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="BOOKMARK" />
+        <Button
+            android:id="@+id/btnBrowserHistory"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="0.8"
+            android:text="HISTORY" />
+        <Button
+            android:id="@+id/btnBrowserExternal"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="OPEN OUT" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvBrowserProgress"
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="10dp"
+        android:text="READY"
+        android:textColor="#80D8FF"
+        android:textSize="10sp" />
+
+    <FrameLayout
+        android:id="@+id/browserHost"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+</LinearLayout>

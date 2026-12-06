@@ -6,6 +6,10 @@ The home screen's **Modules** page lists current features and the requested road
 
 **Modules → AGENTS** opens the persistent workforce task screen. Mikasa can ask Gemini for a bounded plan, assign text-only reasoning/drafting steps to the MIKASA or EREN role, save outputs in Room, and show them as unverified. It does not browse, edit code, publish, control devices, or perform business actions. The Room 1→2 migration adds the task table and keeps existing memory rows.
 
+**Modules → In-App Browser** opens an HTTPS-only WebView browser with up to five tabs, encrypted local bookmark/history lists, uploads through Android's file picker, downloads through Android DownloadManager, and persistent WebView cookies. It blocks insecure HTTP, TLS certificate bypasses, web camera/microphone/geolocation requests, and external schemes except mail/tel/SMS. Some providers (including sites that block embedded browsers) must be opened with **OPEN OUT**.
+
+**Modules → Smart Home · Home Assistant** uses Home Assistant's REST API over HTTPS. Add the server URL and a long-lived access token in Settings; both are encrypted at rest. Mikasa shows entity states and can send confirmed turn-on/turn-off requests only for lights, switches, fans, and input booleans. Other entities are read-only. Matter, MQTT, cameras, locks, manufacturer APIs, and voice-triggered device control are not connected.
+
 ## Open and build
 
 Open this `MikasaAI` folder in Android Studio and let Gradle sync. The project uses Android Gradle Plugin 8.5.2, Kotlin 1.9.24, JDK 17, compile SDK 34, and minimum Android 8.0 (API 26). Install and launch the `app` configuration.

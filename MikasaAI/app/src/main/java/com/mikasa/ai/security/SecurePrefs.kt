@@ -66,6 +66,23 @@ class SecurePrefs(context: Context) {
         get() = prefs.getString(KEY_CUSTOM_VOICE_ID, "") ?: ""
         set(value) = prefs.edit().putString(KEY_CUSTOM_VOICE_ID, value.trim()).apply()
 
+    // Home Assistant: a private HTTPS endpoint and a long-lived access token.
+    var homeAssistantUrl: String
+        get() = prefs.getString(KEY_HOME_ASSISTANT_URL, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_HOME_ASSISTANT_URL, value.trim().trimEnd('/')).apply()
+
+    var homeAssistantToken: String
+        get() = prefs.getString(KEY_HOME_ASSISTANT_TOKEN, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_HOME_ASSISTANT_TOKEN, value.trim()).apply()
+
+    var browserBookmarksJson: String
+        get() = prefs.getString(KEY_BROWSER_BOOKMARKS, "[]") ?: "[]"
+        set(value) = prefs.edit().putString(KEY_BROWSER_BOOKMARKS, value).apply()
+
+    var browserHistoryJson: String
+        get() = prefs.getString(KEY_BROWSER_HISTORY, "[]") ?: "[]"
+        set(value) = prefs.edit().putString(KEY_BROWSER_HISTORY, value).apply()
+
     // Memory Settings
     var memoryEnabled: Boolean
         get() = prefs.getBoolean(KEY_MEMORY_ENABLED, true)
@@ -84,6 +101,10 @@ class SecurePrefs(context: Context) {
         private const val KEY_CUSTOM_VOICE_ENDPOINT = "custom_voice_endpoint"
         private const val KEY_CUSTOM_VOICE_API_KEY = "custom_voice_api_key"
         private const val KEY_CUSTOM_VOICE_ID = "custom_voice_id"
+        private const val KEY_HOME_ASSISTANT_URL = "home_assistant_url"
+        private const val KEY_HOME_ASSISTANT_TOKEN = "home_assistant_token"
+        private const val KEY_BROWSER_BOOKMARKS = "browser_bookmarks"
+        private const val KEY_BROWSER_HISTORY = "browser_history"
         private const val KEY_MEMORY_ENABLED = "memory_enabled"
     }
 }
