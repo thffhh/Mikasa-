@@ -75,6 +75,11 @@
             android:label="Mikasa Cloud Workspace" />
 
         <activity
+            android:name=".integrations.IntegrationCenterActivity"
+            android:exported="false"
+            android:label="Mikasa Integrations" />
+
+        <activity
             android:name=".ui.CameraVisionActivity"
             android:exported="false"
             android:label="Mikasa Camera Vision" />

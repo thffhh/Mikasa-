@@ -58,3 +58,9 @@ Keep the Git working tree clean before each request. Gemini credentials are stor
 Source is organized under `app/src/main/java/com/mikasa/ai/`: `ui`, `voice`, `ai`, `commands`, `actions`, `memory`, `security`, and `floating`. Manifest permissions and Android components are in `app/src/main/AndroidManifest.xml`; screens and theme are under `app/src/main/res/`.
 
 See [ECOSYSTEM_AUDIT.md](ECOSYSTEM_AUDIT.md) for the inspected starting architecture and the remaining cloud integrations required for the larger roadmap.
+
+## Progressive integrations
+
+The Modules screen now includes an **Integration Center**. It is the safe place to add provider account details over time (GitHub, Vercel, Render, Cloudflare, stores, social APIs, payments, and storage are catalogued there). Values are stored in the encrypted preferences store and secrets are masked in the UI. Existing providers continue to use their dedicated Settings fields.
+
+The catalog is deliberately adapter-driven: saving a future provider does not pretend that API access, OAuth review, Android permissions, or a backend worker already exists. A provider becomes executable only when its official adapter, scopes, approval flow, and tests are added. Arbitrary downloaded code is never executed by the app.
