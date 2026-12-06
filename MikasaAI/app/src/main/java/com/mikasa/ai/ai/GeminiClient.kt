@@ -158,7 +158,7 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         val model = prefs.geminiModel.ifBlank { "gemini-3.8-flash" }
         if (backend.isConfigured() && backend.isSignedIn()) {
             val memoryBlock = if (recentMemories.isNotEmpty()) {
-                "Recent memory context:\\n" + recentMemories.joinToString("\\n") { "- [${it.category}] ${it.content}" }
+                "Recent memory context:\n" + recentMemories.joinToString("\n") { "- [${it.category}] ${it.content}" }
             } else ""
             val system = """
                 You are MIKASA AI, a futuristic, intelligent personal assistant. Reply naturally and concisely

@@ -42,7 +42,21 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
             }
         }
 
-    fun signOut() = prefs.clearSupabaseSession()
+    suspend fun signOut() = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url("${prefs.supabaseUrl}/auth/v1/logout")
+                .header("apikey", prefs.supabasePublishableKey)
+                .header("Authorization", "Bearer ${prefs.supabaseAccessToken}")
+                .post("{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+            http.newCall(request).execute().close()
+        } catch (_: Exception) {
+            // Always clear locally even if the phone is offline.
+        } finally {
+            prefs.clearSupabaseSession()
+        }
+    }
 
     /** Store a completed chat turn in the existing owner-only Supabase conversation tables. */
     suspend fun persistConversationTurn(userText: String, assistantText: String, companionId: String = "mikasa") =

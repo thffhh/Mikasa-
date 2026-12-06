@@ -66,9 +66,13 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnSupabaseSignIn.setOnClickListener { authenticateSupabase(createAccount = false) }
         binding.btnSupabaseSignUp.setOnClickListener { authenticateSupabase(createAccount = true) }
         binding.btnSupabaseSignOut.setOnClickListener {
-            supabaseClient.signOut()
-            updateSupabaseStatus()
-            Toast.makeText(this, "Signed out", Toast.LENGTH_SHORT).show()
+            binding.btnSupabaseSignOut.isEnabled = false
+            lifecycleScope.launch {
+                supabaseClient.signOut()
+                binding.btnSupabaseSignOut.isEnabled = true
+                updateSupabaseStatus()
+                Toast.makeText(this@SettingsActivity, "Signed out", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
