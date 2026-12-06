@@ -16,12 +16,14 @@ Open this `MikasaAI` folder in Android Studio and let Gradle sync. The project u
 
 ## First run
 
-1. Open **Settings** and add a Gemini API key.
+1. Open **Settings** and either add a Gemini API key or configure the optional Supabase cloud account.
 2. Choose a voice provider. ElevenLabs needs its API key and Voice ID. Android System TTS works without a network voice key. A custom provider needs an HTTPS endpoint that accepts JSON with `text` and optional `voice_id`, and returns audio bytes.
 3. Start conversation and grant microphone permission. Android's speech recognition service provides STT; availability and language support depend on the device.
 4. The **FLOAT** button requests Android's overlay permission. The floating orb opens Mikasa and starts voice recognition when tapped. Android may restrict microphone use in the background; the app does not claim an always-on wake word.
 
-Gemini, ElevenLabs, and custom-provider credentials are separate and stored using Android encrypted preferences. Keys are not included in the source. Memory is optional and stored locally in Room; explicitly stated facts/preferences can be suggested by Gemini and saved while memory is enabled. Settings can show and delete individual entries or clear all entries.
+Gemini, ElevenLabs, custom-provider, and Supabase settings are separate and stored using Android encrypted preferences. Keys are not included in the source. If a user configures the Supabase project URL and publishable key and signs in, MIKASA uses the existing JWT-protected mikasa-gemini-chat Edge Function and saves completed turns into the existing owner-restricted conversations/chat_messages tables. The server must have its GEMINI_API_KEY secret configured. If no Supabase session is active, the existing direct Gemini API key path remains available. Local memory is optional and stored in Room; explicitly stated facts/preferences can be suggested by Gemini and saved while memory is enabled. Settings can show and delete individual local entries or clear all local memory.
+
+To enable the cloud path, use the URL and publishable key from the existing Supabase project settings, then sign in with an account enabled for that project. Never put a service-role key in the Android app. Account creation may require email confirmation depending on the Supabase Auth settings.
 
 ## Supported actions and boundaries
 
@@ -52,3 +54,4 @@ Keep the Git working tree clean before each request. Gemini credentials are stor
 Source is organized under `app/src/main/java/com/mikasa/ai/`: `ui`, `voice`, `ai`, `commands`, `actions`, `memory`, `security`, and `floating`. Manifest permissions and Android components are in `app/src/main/AndroidManifest.xml`; screens and theme are under `app/src/main/res/`.
 
 See [ECOSYSTEM_AUDIT.md](ECOSYSTEM_AUDIT.md) for the inspected starting architecture and the remaining cloud integrations required for the larger roadmap.
+
