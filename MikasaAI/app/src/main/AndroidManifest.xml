@@ -80,6 +80,11 @@
             android:label="Mikasa Integrations" />
 
         <activity
+            android:name=".ui.PermissionCenterActivity"
+            android:exported="false"
+            android:label="Mikasa Permissions" />
+
+        <activity
             android:name=".ui.CameraVisionActivity"
             android:exported="false"
             android:label="Mikasa Camera Vision" />

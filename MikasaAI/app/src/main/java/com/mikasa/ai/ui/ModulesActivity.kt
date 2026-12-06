@@ -62,6 +62,10 @@ class ModulesActivity : AppCompatActivity() {
                 card.setOnClickListener {
                     startActivity(Intent(this, com.mikasa.ai.integrations.IntegrationCenterActivity::class.java))
                 }
+            } else if (module.name == "Permission Center") {
+                card.setOnClickListener {
+                    startActivity(Intent(this, PermissionCenterActivity::class.java))
+                }
             }
             list.addView(card)
         }
@@ -151,7 +155,8 @@ class ModulesActivity : AppCompatActivity() {
             Module("Camera Capture", "READY", "Mikasa can show an in-app CameraX preview and analyze one frame after you grant Camera permission."),
             Module("Continuous Camera Vision", "LIMITED", "Opt-in live vision sends one visible camera frame to Gemini about every 12 seconds and speaks the result. Stop it or leave the camera screen to stop uploads."),
             Module("Command & Action System", "LIMITED", "The modular router handles app launch, YouTube search, dialer, WhatsApp drafts, Settings, and floating mode. Other actions need their own handlers."),
-            Module("Integration Center", "READY", "Add and manage provider connections from inside the app. Existing adapters open Settings; future providers are safely staged until an official adapter and permissions are available.")
+            Module("Integration Center", "READY", "Add and manage provider connections from inside the app. Existing adapters open Settings; future providers are safely staged until an official adapter and permissions are available."),
+            Module("Permission Center", "READY", "Review and grant microphone, camera, contacts, calling, and floating overlay access through official Android controls.")
         )
     }
 }
