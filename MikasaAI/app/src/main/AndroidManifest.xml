@@ -47,6 +47,11 @@
             android:exported="false"
             android:label="MIKASA AI Settings" />
 
+        <activity
+            android:name=".ui.ModulesActivity"
+            android:exported="false"
+            android:label="Mikasa AI Modules" />
+
         <service
             android:name=".floating.FloatingAssistantService"
             android:enabled="true"

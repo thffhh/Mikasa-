@@ -2,6 +2,8 @@
 
 Mikasa AI is a Kotlin Android voice assistant with a dark neon interface, hands-free conversation while the app is active, Gemini chat, selectable speech output, local memory controls, and an optional floating launcher.
 
+The home screen's **Modules** page lists current features and the requested roadmap with honest Ready, Limited, and Planned states. It includes app opening, calls, WhatsApp drafts, YouTube voice search, memory, live call mode, incoming calls, photo analysis, camera vision, floating mode, and custom voices.
+
 ## Open and build
 
 Open this `MikasaAI` folder in Android Studio and let Gradle sync. The project uses Android Gradle Plugin 8.5.2, Kotlin 1.9.24, JDK 17, compile SDK 34, and minimum Android 8.0 (API 26). Install and launch the `app` configuration.

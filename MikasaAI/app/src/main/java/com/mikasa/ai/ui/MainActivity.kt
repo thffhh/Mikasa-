@@ -146,6 +146,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
+        binding.btnModules.setOnClickListener {
+            startActivity(Intent(this, ModulesActivity::class.java))
+        }
+
         binding.btnFloating.setOnClickListener {
             toggleFloatingMode()
         }

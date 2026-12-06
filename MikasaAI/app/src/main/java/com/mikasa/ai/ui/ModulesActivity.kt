@@ -1,0 +1,120 @@
+package com.mikasa.ai.ui
+
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.mikasa.ai.R
+
+/** Shows which assistant modules are available and which still need implementation. */
+class ModulesActivity : AppCompatActivity() {
+
+    private data class Module(
+        val name: String,
+        val status: String,
+        val description: String
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_modules)
+        findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
+
+        val list = findViewById<LinearLayout>(R.id.moduleList)
+        val intro = TextView(this).apply {
+            text = "FEATURES & ROADMAP"
+            setTextColor(Color.rgb(99, 145, 159))
+            textSize = 11f
+            letterSpacing = 0.18f
+            setPadding(4, 4, 4, 14)
+        }
+        list.addView(intro)
+
+        modules.forEach { module -> list.addView(createModuleCard(module)) }
+    }
+
+    private fun createModuleCard(module: Module): LinearLayout {
+        val statusColor = when (module.status) {
+            "READY" -> Color.rgb(52, 211, 153)
+            "LIMITED" -> Color.rgb(255, 190, 92)
+            else -> Color.rgb(132, 151, 169)
+        }
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(15))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(10, 22, 33))
+                setStroke(dp(1), Color.rgb(28, 53, 66))
+                cornerRadius = dp(16).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) }
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val title = TextView(this).apply {
+            text = module.name
+            setTextColor(Color.rgb(225, 246, 251))
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val status = TextView(this).apply {
+            text = module.status
+            setTextColor(statusColor)
+            textSize = 9f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.08f
+            setPadding(dp(9), dp(6), dp(9), dp(6))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(26, Color.red(statusColor), Color.green(statusColor), Color.blue(statusColor)))
+                cornerRadius = dp(20).toFloat()
+            }
+        }
+        header.addView(title)
+        header.addView(status)
+        card.addView(header)
+
+        val detail = TextView(this).apply {
+            text = module.description
+            setTextColor(Color.rgb(153, 178, 188))
+            textSize = 13f
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(0, dp(9), 0, 0)
+        }
+        card.addView(detail)
+        return card
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private val modules = listOf(
+            Module("Voice Conversation", "LIMITED", "Hands-free turn-by-turn conversation works while Mikasa is active. Full-duplex, low-latency live call mode is not enabled."),
+            Module("Floating Assistant", "READY", "The draggable orb opens Mikasa and starts voice input. Android may restrict microphone use while the app is in the background."),
+            Module("Memory System", "LIMITED", "Conversation notes are stored locally in Room. Settings lets you view, delete, clear, or disable memory; automatic preference and relationship extraction is not available."),
+            Module("Custom Voice Providers", "READY", "Choose ElevenLabs, Android System TTS, or configure a custom audio endpoint in Settings."),
+            Module("Open Android Apps", "READY", "Voice commands can launch installed apps through Android launcher intents."),
+            Module("Phone Calls", "LIMITED", "Mikasa can look up a contact and open the system dialer. You confirm and place the call there."),
+            Module("WhatsApp Messages", "LIMITED", "Mikasa can prepare a message in WhatsApp. Review and send it in WhatsApp yourself."),
+            Module("YouTube Voice Search", "LIMITED", "Voice commands open YouTube search results. Automatic playback is not enabled."),
+            Module("Live Call Mode", "PLANNED", "A real-time streaming voice session with reduced response delay has not been implemented."),
+            Module("Incoming Call Assistant", "PLANNED", "Caller prompts and automatic answering are not implemented. Android may require the default phone role and Telecom permissions."),
+            Module("Photo Analysis", "PLANNED", "Photo selection and capture screens are not available yet; image bytes can be passed to the Gemini client by a future flow."),
+            Module("Camera Vision", "PLANNED", "Camera preview and frame analysis are not active. Mikasa does not access or watch the camera."),
+            Module("Command & Action System", "LIMITED", "The modular router handles app launch, YouTube search, dialer, WhatsApp drafts, Settings, and floating mode. Other actions need their own handlers.")
+        )
+    }
+}
