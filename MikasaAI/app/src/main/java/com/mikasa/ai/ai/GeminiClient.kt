@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.mikasa.ai.agents.AgentTaskPlan
+import com.mikasa.ai.agents.AgentPlanValidator
 import com.mikasa.ai.memory.MemoryEntry
 import com.mikasa.ai.security.SecurePrefs
 import kotlinx.coroutines.Dispatchers
@@ -60,18 +61,7 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         return requestAgentText(system, goal, json = true).mapCatching { response ->
             val clean = response.removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
             val envelope = gson.fromJson(clean, AgentPlanEnvelope::class.java)
-            val steps = envelope.steps.take(6).mapIndexedNotNull { index, item ->
-                val agent = item.agent.trim().uppercase().takeIf { it == "MIKASA" || it == "EREN" }
-                    ?: if (index % 2 == 0) "EREN" else "MIKASA"
-                if (item.title.isBlank() || item.instructions.isBlank()) null
-                else item.copy(
-                    title = item.title.trim().take(100),
-                    instructions = item.instructions.trim().take(1200),
-                    agent = agent
-                )
-            }
-            require(steps.isNotEmpty()) { "Mikasa task plan nahi bana payi. Dobara try kijiye." }
-            steps
+            AgentPlanValidator.sanitize(envelope.steps)
         }
     }
 
