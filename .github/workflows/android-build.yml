@@ -2,7 +2,7 @@ name: Build Mikasa AI APK
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
     paths:
       - "MikasaAI/**"
       - ".github/workflows/android-build.yml"

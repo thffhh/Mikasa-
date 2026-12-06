@@ -103,6 +103,7 @@ class ModulesActivity : AppCompatActivity() {
     companion object {
         private val modules = listOf(
             Module("Voice Conversation", "LIMITED", "Hands-free turn-by-turn conversation works while Mikasa is active. Full-duplex, low-latency live call mode is not enabled."),
+            Module("Feature Development", "LIMITED", "A separate Termux developer helper can turn a feature request into a source branch and pull request. The installed APK cannot rewrite or reinstall its own signed code."),
             Module("Floating Assistant", "READY", "The draggable orb opens Mikasa and starts voice input. Android may restrict microphone use while the app is in the background."),
             Module("Memory System", "READY", "Conversation history and explicit facts, preferences, relationships, and tasks can be stored locally in Room. Settings lets you view, delete, clear, or disable memory."),
             Module("Custom Voice Providers", "READY", "Choose ElevenLabs, Android System TTS, or configure a custom audio endpoint in Settings."),

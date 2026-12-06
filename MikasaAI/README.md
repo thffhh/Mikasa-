@@ -23,4 +23,24 @@ The modular command router can open installed apps and YouTube search, open Sett
 
 Incoming-call assistance is opt-in under **Settings → Enable Incoming Call Assistant**. Android prompts before Mikasa can become the default phone app; the app declares an `InCallService`, dial screen, and incoming/ongoing call screen for that role. The assistant asks before answering and requires an explicit spoken yes or a button tap. If the role or microphone permission is declined, the normal system dialer remains in control.
 
+## Termux feature development
+
+The installed APK cannot rewrite its own signed code. For developer-requested changes, the repository includes `tools/mikasa_improve.py`: it asks Gemini for a patch limited to Mikasa source/resources, creates a feature branch and pull request, and GitHub Actions builds an APK for that branch. The generated patch is not merged or installed automatically; review and merge the pull request, then install the new APK. No Termux shell permission is granted to the app.
+
+One-time Termux setup (run from the repository checkout):
+
+```sh
+pkg install python git gh
+python tools/mikasa_improve.py --configure
+gh auth login
+```
+
+Then request a feature from Termux:
+
+```sh
+python tools/mikasa_improve.py "Add a Bengali language selector to voice settings"
+```
+
+Keep the Git working tree clean before each request. Gemini credentials are stored in Termux home with owner-only file permissions, separately from the installed app. GitHub authentication is handled by `gh`; generated changes are pushed to a feature branch and submitted as a pull request for review. Android's signing and installation checks still apply.
+
 Source is organized under `app/src/main/java/com/mikasa/ai/`: `ui`, `voice`, `ai`, `commands`, `actions`, `memory`, `security`, and `floating`. Manifest permissions and Android components are in `app/src/main/AndroidManifest.xml`; screens and theme are under `app/src/main/res/`.
