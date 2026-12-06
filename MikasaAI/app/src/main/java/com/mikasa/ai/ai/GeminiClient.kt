@@ -174,13 +174,15 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
                 Return an object matching: {"action":"CHAT","target":"","message":"","reply":"...","memories":[]}
             """.trimIndent()
             val response = backend.generate(system, prompt, model, imageBytes)
-            return@withContext response.mapCatching { text ->
-                try {
-                    gson.fromJson(text, AiCommandResponse::class.java)
-                } catch (_: Exception) {
-                    AiCommandResponse(action = "CHAT", reply = text)
-                }
+            if (response.isFailure) return@withContext Result.failure(response.exceptionOrNull()!!)
+            val text = response.getOrThrow()
+            val parsed = try {
+                gson.fromJson(text, AiCommandResponse::class.java)
+            } catch (_: Exception) {
+                AiCommandResponse(action = "CHAT", reply = text)
             }
+            backend.persistConversationTurn(userText, parsed.reply.ifBlank { text })
+            return@withContext Result.success(parsed)
         }
         val apiKey = prefs.geminiApiKey
         if (apiKey.isBlank()) {
