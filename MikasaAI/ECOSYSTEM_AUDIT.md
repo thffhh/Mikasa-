@@ -1,0 +1,42 @@
+# Mikasa AI ecosystem upgrade audit
+
+Audit date: 2026-12-06. The work is on `development/autonomous-ecosystem`; recovery point: `backup/pre-autonomous-20261206`.
+
+## Existing project
+
+- Native Android app: Kotlin, Android Gradle Plugin 8.5.2, Kotlin 1.9.24, compile SDK 34, min SDK 26, target SDK 34. Android 11 / API 30 and ARM64 are within the declared platform range, but the Infinix Hot 11S has not been physically tested here.
+- Existing UI: dark Mikasa home screen with animated core, waveform, conversation list, Settings, Modules, floating overlay, CameraX screen, and in-call screens.
+- Existing AI: one Gemini `generateContent` client using a user-entered key. There is no backend, account sign-in/authentication, EREN implementation, agent executor, or cloud orchestration service.
+- Existing voice: Android SpeechRecognizer, ElevenLabs, Android System TTS, and configurable custom HTTP TTS. Turn-by-turn continuous listening works while active; full-duplex Gemini Live is absent.
+- Existing memory: one Room database at schema version 1, with conversation/fact entries. Settings can view/delete/clear entries and disable memory. Credentials and settings are in EncryptedSharedPreferences.
+- Existing actions: Android app launch, YouTube search, contact lookup, dialer handoff, WhatsApp draft, Settings/floating mode, photo analysis, opt-in CameraX frame analysis, and opt-in incoming-call handling behind Android's default dialer role.
+- Existing build: GitHub Actions produces a debug APK artifact. GitHub main currently contains the existing app and Termux feature-request helper.
+
+## Not present in the inspected repository
+
+There is no EREN persona/history, login system, server API, cloud database, task queue, cloud browser/computer, business/e-commerce data model, social platform integration, Home Assistant/Matter/MQTT client, plugin runtime/marketplace, website-builder service, coding terminal, OTA module loader, financial/HR system, or signed-release/update setup. GitHub integration is repository CI plus the developer helper, not an in-app authenticated coding agent. No production/cloud credentials or provider accounts are configured in this repository.
+
+## Compatibility and data safeguards
+
+- Keep min SDK and existing applicationId unchanged for Android 11 compatibility.
+- Preserve `memories` and use explicit Room migrations for any schema additions; do not clear or recreate the database.
+- Keep secrets outside source and CI logs. Direct mobile Gemini access is retained for compatibility, but production multi-agent/cloud features should move provider credentials to a backend.
+- Native changes continue to need an APK built and installed through Android's supported package installer. Server-driven web content can update remotely only after it has a trusted, authenticated backend and a constrained module format.
+- External actions remain permission-gated or user-confirmed. No arbitrary downloaded native code, silent calling/messaging/payment, or Termux shell bridge is introduced.
+
+## Upgrade sequencing
+
+1. Add a persistent, bounded task/agent foundation to the existing app with a backward-compatible Room migration and a reviewable in-app task screen.
+2. Add provider/authentication backend only after its hosting and credentials are configured; keep adapters replaceable.
+3. Add isolated web modules and official integrations one service at a time, with visible permissions and task audit records.
+4. Add cloud execution, business modules, smart home, coding/website builder, and OTA only with real service endpoints, authentication, quotas, and rollback.
+5. Run Android build and device-specific checks before describing a feature as complete.
+
+## Added on this development branch
+
+- A bounded Gemini task planner assigns up to six reasoning/drafting steps to MIKASA or EREN role prompts.
+- A persistent `agent_tasks` Room table is added by migration 1→2; the existing memories table/data are retained.
+- The in-app Agent Workforce screen stores plans/results, allows a foreground run or cancellation, and labels outputs unverified. Interrupted running steps become paused and can be resumed.
+- The workflow/report does not claim browser use, code edits, deployment, device control, purchases, or any other unsupported external execution.
+
+The requested ecosystem is larger than the current repo and cannot be truthfully delivered as one app-only code change without configured cloud services and external accounts. This audit records the real starting point and the first working task/agent foundation. Later phases need real backend endpoints, OAuth/account setup, service-specific permissions, budgets, and rollback before their UI can be described as operational.

@@ -55,6 +55,11 @@
             android:label="Mikasa AI Modules" />
 
         <activity
+            android:name=".agents.AgentWorkforceActivity"
+            android:exported="false"
+            android:label="Mikasa Agent Workforce" />
+
+        <activity
             android:name=".ui.CameraVisionActivity"
             android:exported="false"
             android:label="Mikasa Camera Vision" />

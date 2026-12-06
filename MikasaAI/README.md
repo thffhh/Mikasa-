@@ -4,6 +4,8 @@ Mikasa AI is a Kotlin Android voice assistant with a dark neon interface, hands-
 
 The home screen's **Modules** page lists current features and the requested roadmap with honest Ready, Limited, and Planned states. It includes app opening, calls, WhatsApp drafts, YouTube voice search, memory, live call mode, incoming calls, photo analysis, camera vision, floating mode, and custom voices. Tap **IMAGE** to choose a photo, take a one-shot photo, or open the CameraX preview. Live Vision sends one frame about every 12 seconds only after you explicitly start it; closing the screen stops the camera and uploads.
 
+**Modules → AGENTS** opens the persistent workforce task screen. Mikasa can ask Gemini for a bounded plan, assign text-only reasoning/drafting steps to the MIKASA or EREN role, save outputs in Room, and show them as unverified. It does not browse, edit code, publish, control devices, or perform business actions. The Room 1→2 migration adds the task table and keeps existing memory rows.
+
 ## Open and build
 
 Open this `MikasaAI` folder in Android Studio and let Gradle sync. The project uses Android Gradle Plugin 8.5.2, Kotlin 1.9.24, JDK 17, compile SDK 34, and minimum Android 8.0 (API 26). Install and launch the `app` configuration.
@@ -44,3 +46,5 @@ python tools/mikasa_improve.py "Add a Bengali language selector to voice setting
 Keep the Git working tree clean before each request. Gemini credentials are stored in Termux home with owner-only file permissions, separately from the installed app. GitHub authentication is handled by `gh`; generated changes are pushed to a feature branch and submitted as a pull request for review. Android's signing and installation checks still apply.
 
 Source is organized under `app/src/main/java/com/mikasa/ai/`: `ui`, `voice`, `ai`, `commands`, `actions`, `memory`, `security`, and `floating`. Manifest permissions and Android components are in `app/src/main/AndroidManifest.xml`; screens and theme are under `app/src/main/res/`.
+
+See [ECOSYSTEM_AUDIT.md](ECOSYSTEM_AUDIT.md) for the inspected starting architecture and the remaining cloud integrations required for the larger roadmap.

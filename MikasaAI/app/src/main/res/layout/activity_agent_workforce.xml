@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#050912"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/btnAgentBack"
+            android:layout_width="48dp"
+            android:layout_height="44dp"
+            android:text="‹" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:text="AGENT WORKFORCE"
+            android:textColor="#E7FBFF"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+        <Button
+            android:id="@+id/btnRecentGoals"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="HISTORY" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="MIKASA plans and EREN/Mikasa produce saved AI drafts. No websites, code, accounts, or devices are changed from this screen. Results are unverified until an actual integration checks them."
+        android:textColor="#9BB5C0"
+        android:textSize="12sp" />
+
+    <EditText
+        android:id="@+id/etAgentGoal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="#0A1621"
+        android:gravity="top|start"
+        android:hint="Describe an objective for Mikasa and Eren"
+        android:inputType="textCapSentences|textMultiLine"
+        android:minHeight="96dp"
+        android:padding="14dp"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#78909C" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/btnPlanGoal"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:text="MAKE PLAN" />
+        <Button
+            android:id="@+id/btnRunGoal"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="RUN DRAFTS" />
+        <Button
+            android:id="@+id/btnCancelGoal"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="0.8"
+            android:text="STOP" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvAgentStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="IDLE · GEMINI API KEY REQUIRED"
+        android:textColor="#80D8FF"
+        android:textSize="11sp"
+        android:letterSpacing="0.06" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1">
+        <LinearLayout
+            android:id="@+id/agentTaskList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+</LinearLayout>

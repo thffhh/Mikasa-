@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import com.mikasa.ai.agents.AgentTaskPlan
 import com.mikasa.ai.memory.MemoryEntry
 import com.mikasa.ai.security.SecurePrefs
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,8 @@ data class MemorySuggestion(
     val content: String = ""
 )
 
+private data class AgentPlanEnvelope(val steps: List<AgentTaskPlan> = emptyList())
+
 class GeminiClient(context: Context, private val prefs: SecurePrefs) {
 
     private val appContext = context.applicationContext
@@ -39,6 +42,110 @@ class GeminiClient(context: Context, private val prefs: SecurePrefs) {
         .build()
 
     private val gson = Gson()
+
+    /** Plans bounded, reviewable AI work. This does not execute Android or external actions. */
+    suspend fun planAgentTasks(goal: String): Result<List<AgentTaskPlan>> {
+        if (goal.isBlank()) return Result.failure(IllegalArgumentException("Task likhiye."))
+        val system = """
+            You are MIKASA, the project manager for a mobile assistant. Turn the user's goal into
+            1 to 6 small, useful reasoning or drafting steps. Assign each step to MIKASA (planning,
+            user communication, synthesis) or EREN (research, technical analysis, coding guidance).
+            This app currently has no cloud tools, browser automation, business accounts, or remote
+            computer. Do not plan actions that claim to perform purchases, publish content, change
+            repositories, control devices, or send communications. Mark steps requiring external
+            actions with requiresApproval=true and describe them as drafts/recommendations only.
+            Return only JSON: {"steps":[{"title":"...","instructions":"...","agent":"MIKASA|EREN","requiresApproval":false}]}.
+            Keep each instruction concise and the complete plan within 6 steps.
+        """.trimIndent()
+        return requestAgentText(system, goal, json = true).mapCatching { response ->
+            val clean = response.removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+            val envelope = gson.fromJson(clean, AgentPlanEnvelope::class.java)
+            val steps = envelope.steps.take(6).mapIndexedNotNull { index, item ->
+                val agent = item.agent.trim().uppercase().takeIf { it == "MIKASA" || it == "EREN" }
+                    ?: if (index % 2 == 0) "EREN" else "MIKASA"
+                if (item.title.isBlank() || item.instructions.isBlank()) null
+                else item.copy(
+                    title = item.title.trim().take(100),
+                    instructions = item.instructions.trim().take(1200),
+                    agent = agent
+                )
+            }
+            require(steps.isNotEmpty()) { "Mikasa task plan nahi bana payi. Dobara try kijiye." }
+            steps
+        }
+    }
+
+    /** Runs one text-only agent step and labels the result as unverified AI output. */
+    suspend fun runAgentStep(
+        agent: String,
+        goal: String,
+        title: String,
+        instructions: String,
+        previousResults: String
+    ): Result<String> {
+        val agentName = if (agent.equals("MIKASA", true)) "MIKASA" else "EREN"
+        val role = if (agentName == "EREN") {
+            "You are EREN, Mikasa's technical research and coding-analysis agent. Be precise, state uncertainty, and provide a useful draft."
+        } else {
+            "You are MIKASA, the user's primary assistant and project manager. Synthesize context into a clear, practical draft."
+        }
+        val system = """
+            $role
+            This Android app currently has no remote tools or execution environment. Do not claim
+            that you browsed, edited files, deployed software, contacted people, controlled devices,
+            made purchases, or verified an external result. Return analysis or draft content only.
+            Flag facts that need independent verification. Be concise and use the user's language.
+        """.trimIndent()
+        val input = """
+            Overall goal: $goal
+            Assigned step: $title
+            Instructions: $instructions
+            Earlier agent drafts (unverified):
+            ${previousResults.take(9000)}
+        """.trimIndent()
+        return requestAgentText(system, input, json = false)
+    }
+
+    private suspend fun requestAgentText(
+        systemInstruction: String,
+        userContent: String,
+        json: Boolean
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val apiKey = prefs.geminiApiKey
+        if (apiKey.isBlank()) return@withContext Result.failure(Exception("Gemini API Key Settings mein configure kijiye."))
+        if (!hasInternetConnection()) return@withContext Result.failure(Exception("Internet connection check kijiye."))
+        try {
+            val payload = mutableMapOf<String, Any>(
+                "systemInstruction" to mapOf("parts" to listOf(mapOf("text" to systemInstruction))),
+                "contents" to listOf(mapOf("parts" to listOf(mapOf("text" to userContent)))),
+                "generationConfig" to if (json) mapOf(
+                    "temperature" to 0.2,
+                    "response_mime_type" to "application/json"
+                ) else mapOf("temperature" to 0.5)
+            )
+            val body = gson.toJson(payload).toRequestBody("application/json; charset=utf-8".toMediaType())
+            val url = "https://generativelanguage.googleapis.com/v1beta/models/${prefs.geminiModel}:generateContent"
+            val request = Request.Builder().url(url).addHeader("x-goog-api-key", apiKey).post(body).build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    val message = when (response.code) {
+                        400, 401, 403 -> "Gemini API key check kijiye."
+                        429 -> "Gemini request limit reached hai. Thodi der baad try kijiye."
+                        else -> "Sir, Gemini se response nahi aa raha."
+                    }
+                    return@withContext Result.failure(Exception(message))
+                }
+                val root = JsonParser.parseString(response.body?.string().orEmpty()).asJsonObject
+                val text = root.getAsJsonArray("candidates")?.get(0)?.asJsonObject
+                    ?.getAsJsonObject("content")?.getAsJsonArray("parts")?.get(0)?.asJsonObject
+                    ?.get("text")?.asString
+                if (text.isNullOrBlank()) Result.failure(Exception("Sir, Gemini se response nahi aa raha."))
+                else Result.success(text)
+            }
+        } catch (error: Exception) {
+            Result.failure(Exception(if (error is java.io.IOException) "Internet connection check kijiye." else "Sir, Gemini se response nahi aa raha."))
+        }
+    }
 
     suspend fun generateResponse(
         userText: String,

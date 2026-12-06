@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.content.Intent
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -25,6 +26,9 @@ class ModulesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_modules)
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
+        findViewById<android.widget.Button>(R.id.btnAgentWorkforce).setOnClickListener {
+            startActivity(Intent(this, com.mikasa.ai.agents.AgentWorkforceActivity::class.java))
+        }
 
         val list = findViewById<LinearLayout>(R.id.moduleList)
         val intro = TextView(this).apply {
@@ -106,6 +110,7 @@ class ModulesActivity : AppCompatActivity() {
             Module("Feature Development", "LIMITED", "A separate Termux developer helper can turn a feature request into a source branch and pull request. The installed APK cannot rewrite or reinstall its own signed code."),
             Module("Floating Assistant", "READY", "The draggable orb opens Mikasa and starts voice input. Android may restrict microphone use while the app is in the background."),
             Module("Memory System", "READY", "Conversation history and explicit facts, preferences, relationships, and tasks can be stored locally in Room. Settings lets you view, delete, clear, or disable memory."),
+            Module("MIKASA + EREN Task Planning", "LIMITED", "Create bounded plans, assign text-only drafts to both agent roles, save progress locally, and resume unfinished steps. Outputs are unverified; connected services and real-world execution are not enabled."),
             Module("Custom Voice Providers", "READY", "Choose ElevenLabs, Android System TTS, or configure a custom audio endpoint in Settings."),
             Module("Open Android Apps", "READY", "Voice commands can launch installed apps through Android launcher intents."),
             Module("Phone Calls", "LIMITED", "Mikasa can look up a contact and open the system dialer. You confirm and place the call there."),
