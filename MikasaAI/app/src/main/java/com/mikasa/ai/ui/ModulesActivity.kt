@@ -50,6 +50,14 @@ class ModulesActivity : AppCompatActivity() {
                 card.setOnClickListener {
                     startActivity(Intent(this, com.mikasa.ai.browser.BrowserActivity::class.java))
                 }
+            } else if (module.name == "Cloud Workspace · Projects & Tasks") {
+                card.setOnClickListener {
+                    startActivity(Intent(this, com.mikasa.ai.workspace.CloudWorkspaceActivity::class.java))
+                }
+            } else if (module.name == "Cloud Memory") {
+                card.setOnClickListener {
+                    startActivity(Intent(this, SettingsActivity::class.java))
+                }
             }
             list.addView(card)
         }
@@ -122,7 +130,9 @@ class ModulesActivity : AppCompatActivity() {
             Module("Feature Development", "LIMITED", "A separate Termux developer helper can turn a feature request into a source branch and pull request. The installed APK cannot rewrite or reinstall its own signed code."),
             Module("Floating Assistant", "READY", "The draggable orb opens Mikasa and starts voice input. Android may restrict microphone use while the app is in the background."),
             Module("Memory System", "READY", "Conversation history and explicit facts, preferences, relationships, and tasks can be stored locally in Room. Settings lets you view, delete, clear, or disable memory."),
+            Module("Cloud Memory", "LIMITED", "Optional opt-in sync for explicit memories to the signed-in Supabase account. Settings lets you browse/delete individual cloud memories or clear them all; off by default."),
             Module("MIKASA + EREN Task Planning", "LIMITED", "Create bounded plans, assign text-only drafts to both agent roles, save progress locally, and resume unfinished steps. Outputs are unverified; connected services and real-world execution are not enabled."),
+            Module("Cloud Workspace · Projects & Tasks", "LIMITED", "With Supabase sign-in, create projects, add tasks, and update completion in your owner-only cloud workspace. This manages project records; it is not a remote desktop."),
             Module("Smart Home · Home Assistant", "LIMITED", "Connect an HTTPS Home Assistant server in Settings. View entity states; explicit tap and confirmation can toggle supported lights, switches, fans, and input booleans."),
             Module("In-App Browser", "LIMITED", "HTTPS browser with up to five tabs, encrypted bookmark/history storage, file upload/download, persisted WebView cookies, and an external-browser handoff. HTTP, geolocation, camera, and microphone web permissions are blocked."),
             Module("Custom Voice Providers", "READY", "Choose ElevenLabs, Android System TTS, or configure a custom audio endpoint in Settings."),

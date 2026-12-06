@@ -14,6 +14,9 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 data class SupabaseSessionResult(val userEmail: String, val userId: String)
+data class CloudProject(val id: String, val title: String, val description: String, val status: String)
+data class CloudTask(val id: String, val projectId: String?, val title: String, val notes: String, val completed: Boolean, val priority: String)
+data class CloudMemory(val id: String, val title: String, val content: String, val source: String)
 
 /** Supabase Auth and authenticated calls to the existing Mikasa Gemini Edge Function. */
 class SupabaseAssistantClient(private val prefs: SecurePrefs) {
@@ -124,6 +127,136 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
             }
         }
 
+    suspend fun listProjects(): Result<List<CloudProject>> = cloudCall {
+        val path = "/rest/v1/user_projects?select=id,title,description,status&user_id=eq.${prefs.supabaseUserId}&order=updated_at.desc&limit=100"
+        JsonParser.parseString(restCall(path, "GET", null, prefs.supabaseAccessToken)).asJsonArray.map { row ->
+            val item = row.asJsonObject
+            CloudProject(
+                id = item.get("id").asString,
+                title = item.get("title")?.asString.orEmpty(),
+                description = item.get("description")?.asString.orEmpty(),
+                status = item.get("status")?.asString.orEmpty()
+            )
+        }
+    }
+
+    suspend fun createProject(title: String, description: String): Result<CloudProject> = cloudCall {
+        require(title.isNotBlank()) { "Project title dijiye." }
+        val row = mapOf(
+            "user_id" to prefs.supabaseUserId,
+            "title" to title.trim().take(120),
+            "description" to description.trim().take(2000),
+            "status" to "ACTIVE"
+        )
+        val response = restCall("/rest/v1/user_projects?select=id,title,description,status", "POST", listOf(row), prefs.supabaseAccessToken, true)
+        val item = JsonParser.parseString(response).asJsonArray[0].asJsonObject
+        CloudProject(item.get("id").asString, item.get("title").asString, item.get("description").asString, item.get("status").asString)
+    }
+
+    suspend fun listProjectTasks(projectId: String): Result<List<CloudTask>> = cloudCall {
+        val path = "/rest/v1/user_tasks?select=id,project_id,title,notes,completed,priority&user_id=eq.${prefs.supabaseUserId}" +
+            "&project_id=eq.$projectId&order=created_at.desc&limit=200"
+        JsonParser.parseString(restCall(path, "GET", null, prefs.supabaseAccessToken)).asJsonArray.map { row ->
+            val item = row.asJsonObject
+            CloudTask(
+                id = item.get("id").asString,
+                projectId = item.get("project_id")?.takeUnless { it.isJsonNull }?.asString,
+                title = item.get("title")?.asString.orEmpty(),
+                notes = item.get("notes")?.asString.orEmpty(),
+                completed = item.get("completed")?.asBoolean ?: false,
+                priority = item.get("priority")?.asString.orEmpty()
+            )
+        }
+    }
+
+    suspend fun createProjectTask(projectId: String, title: String, notes: String): Result<Unit> = cloudCall {
+        require(title.isNotBlank()) { "Task title dijiye." }
+        restCall(
+            "/rest/v1/user_tasks",
+            "POST",
+            listOf(
+                mapOf(
+                    "user_id" to prefs.supabaseUserId,
+                    "project_id" to projectId,
+                    "title" to title.trim().take(180),
+                    "notes" to notes.trim().take(2000),
+                    "priority" to "MEDIUM",
+                    "completed" to false
+                )
+            ),
+            prefs.supabaseAccessToken
+        )
+        Unit
+    }
+
+    suspend fun setProjectTaskCompleted(taskId: String, completed: Boolean): Result<Unit> = cloudCall {
+        restCall(
+            "/rest/v1/user_tasks?id=eq.$taskId&user_id=eq.${prefs.supabaseUserId}",
+            "PATCH",
+            mapOf("completed" to completed),
+            prefs.supabaseAccessToken
+        )
+        Unit
+    }
+
+    suspend fun listCloudMemories(): Result<List<CloudMemory>> = cloudCall {
+        val path = "/rest/v1/companion_memories?select=id,title,content,source&user_id=eq.${prefs.supabaseUserId}" +
+            "&companion_id=eq.mikasa&order=updated_at.desc&limit=100"
+        JsonParser.parseString(restCall(path, "GET", null, prefs.supabaseAccessToken)).asJsonArray.map { row ->
+            val item = row.asJsonObject
+            CloudMemory(item.get("id").asString, item.get("title")?.asString.orEmpty(), item.get("content")?.asString.orEmpty(), item.get("source")?.asString.orEmpty())
+        }
+    }
+
+    suspend fun saveCloudMemory(category: String, content: String): Result<Unit> = cloudCall {
+        require(category in setOf("preference", "fact", "relationship", "task")) { "Unsupported memory category." }
+        require(content.isNotBlank()) { "Memory cannot be empty." }
+        restCall(
+            "/rest/v1/companion_memories",
+            "POST",
+            listOf(
+                mapOf(
+                    "user_id" to prefs.supabaseUserId,
+                    "companion_id" to "mikasa",
+                    "title" to content.trim().take(100),
+                    "content" to content.trim().take(1000),
+                    "source" to category
+                )
+            ),
+            prefs.supabaseAccessToken
+        )
+        Unit
+    }
+
+    suspend fun deleteCloudMemory(memoryId: String): Result<Unit> = cloudCall {
+        restCall(
+            "/rest/v1/companion_memories?id=eq.$memoryId&user_id=eq.${prefs.supabaseUserId}&companion_id=eq.mikasa",
+            "DELETE",
+            null,
+            prefs.supabaseAccessToken
+        )
+        Unit
+    }
+
+    suspend fun clearCloudMemories(): Result<Unit> = cloudCall {
+        restCall(
+            "/rest/v1/companion_memories?user_id=eq.${prefs.supabaseUserId}&companion_id=eq.mikasa",
+            "DELETE",
+            null,
+            prefs.supabaseAccessToken
+        )
+        Unit
+    }
+
+    private suspend fun <T> cloudCall(block: () -> T): Result<T> = withContext(Dispatchers.IO) {
+        if (!isConfigured() || !isSignedIn()) return@withContext Result.failure(Exception("Settings theke Supabase account-e sign in korun."))
+        try {
+            Result.success(block())
+        } catch (e: Exception) {
+            Result.failure(Exception(e.message ?: "Cloud workspace request failed."))
+        }
+    }
+
     suspend fun generate(
         systemInstruction: String,
         prompt: String,
@@ -233,6 +366,7 @@ class SupabaseAssistantClient(private val prefs: SecurePrefs) {
             "GET" -> builder.get()
             "POST" -> builder.post(body ?: "{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
             "PATCH" -> builder.patch(body ?: "{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
+            "DELETE" -> builder.delete()
             else -> throw IllegalArgumentException("Unsupported REST method")
         }
         http.newCall(builder.build()).execute().use { response ->

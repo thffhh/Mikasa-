@@ -70,6 +70,11 @@
             android:label="Mikasa Browser" />
 
         <activity
+            android:name=".workspace.CloudWorkspaceActivity"
+            android:exported="false"
+            android:label="Mikasa Cloud Workspace" />
+
+        <activity
             android:name=".ui.CameraVisionActivity"
             android:exported="false"
             android:label="Mikasa Camera Vision" />

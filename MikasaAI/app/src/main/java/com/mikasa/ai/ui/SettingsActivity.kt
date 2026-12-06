@@ -62,6 +62,21 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         binding.btnViewMemory.setOnClickListener { showMemories() }
+        binding.btnViewCloudMemory.setOnClickListener { showCloudMemories() }
+        binding.btnClearCloudMemory.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Clear cloud memories?")
+                .setMessage("This deletes all MIKASA memories from your signed-in cloud account.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete all") { _, _ ->
+                    lifecycleScope.launch {
+                        supabaseClient.clearCloudMemories().fold(
+                            onSuccess = { Toast.makeText(this@SettingsActivity, "Cloud memories cleared", Toast.LENGTH_SHORT).show() },
+                            onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
+                        )
+                    }
+                }.show()
+        }
         binding.btnRequestDialerRole.setOnClickListener { prepareDefaultDialerRole() }
         binding.btnSupabaseSignIn.setOnClickListener { authenticateSupabase(createAccount = false) }
         binding.btnSupabaseSignUp.setOnClickListener { authenticateSupabase(createAccount = true) }
@@ -144,6 +159,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.etCustomApiKey.setText(prefs.customVoiceApiKey)
         binding.etCustomVoiceId.setText(prefs.customVoiceId)
         binding.switchMemory.isChecked = prefs.memoryEnabled
+        binding.switchCloudMemory.isChecked = prefs.cloudMemoryEnabled
 
         when (prefs.voiceProviderType) {
             SecurePrefs.PROVIDER_CUSTOM -> binding.rgVoiceProvider.check(R.id.rbCustom)
@@ -163,6 +179,7 @@ class SettingsActivity : AppCompatActivity() {
         prefs.customVoiceApiKey = binding.etCustomApiKey.text.toString()
         prefs.customVoiceId = binding.etCustomVoiceId.text.toString()
         prefs.memoryEnabled = binding.switchMemory.isChecked
+        prefs.cloudMemoryEnabled = binding.switchCloudMemory.isChecked
 
         prefs.voiceProviderType = when (binding.rgVoiceProvider.checkedRadioButtonId) {
             R.id.rbCustom -> SecurePrefs.PROVIDER_CUSTOM
@@ -206,6 +223,36 @@ class SettingsActivity : AppCompatActivity() {
             supabaseClient.isSignedIn() -> "Signed in: ${prefs.supabaseEmail}. Cloud AI is enabled."
             supabaseClient.isConfigured() -> "Cloud is configured. Sign in to enable the server Gemini function."
             else -> "Not connected. Configure project URL and publishable key to use cloud sign-in."
+        }
+    }
+
+    private fun showCloudMemories() {
+        lifecycleScope.launch {
+            supabaseClient.listCloudMemories().fold(
+                onSuccess = { entries ->
+                    if (entries.isEmpty()) {
+                        Toast.makeText(this@SettingsActivity, "No cloud memories or sign-in required", Toast.LENGTH_SHORT).show()
+                    } else {
+                        AlertDialog.Builder(this@SettingsActivity)
+                            .setTitle("Cloud memories · tap to delete")
+                            .setItems(entries.map { "${it.source}: ${it.content}" }.toTypedArray()) { _, index ->
+                                val item = entries[index]
+                                AlertDialog.Builder(this@SettingsActivity)
+                                    .setMessage("Delete this cloud memory?\n\n${item.content}")
+                                    .setNegativeButton("Cancel", null)
+                                    .setPositiveButton("Delete") { _, _ ->
+                                        lifecycleScope.launch {
+                                            supabaseClient.deleteCloudMemory(item.id).fold(
+                                                onSuccess = { Toast.makeText(this@SettingsActivity, "Cloud memory deleted", Toast.LENGTH_SHORT).show() },
+                                                onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
+                                            )
+                                        }
+                                    }.show()
+                            }.setPositiveButton("Close", null).show()
+                    }
+                },
+                onFailure = { Toast.makeText(this@SettingsActivity, it.message, Toast.LENGTH_LONG).show() }
+            )
         }
     }
 }

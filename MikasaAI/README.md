@@ -10,6 +10,8 @@ The home screen's **Modules** page lists current features and the requested road
 
 **Modules → Smart Home · Home Assistant** uses Home Assistant's REST API over HTTPS. Add the server URL and a long-lived access token in Settings; both are encrypted at rest. Mikasa shows entity states and can send confirmed turn-on/turn-off requests only for lights, switches, fans, and input booleans. Other entities are read-only. Matter, MQTT, cameras, locks, manufacturer APIs, and voice-triggered device control are not connected.
 
+**Modules → Cloud Workspace · Projects & Tasks** uses the signed-in Supabase user's existing owner-only project/task tables. It can create projects, add tasks, and toggle completion. This is a project tracker, not a remote computer or terminal.
+
 ## Open and build
 
 Open this `MikasaAI` folder in Android Studio and let Gradle sync. The project uses Android Gradle Plugin 8.5.2, Kotlin 1.9.24, JDK 17, compile SDK 34, and minimum Android 8.0 (API 26). Install and launch the `app` configuration.
@@ -23,7 +25,7 @@ Open this `MikasaAI` folder in Android Studio and let Gradle sync. The project u
 
 Gemini, ElevenLabs, custom-provider, and Supabase settings are separate and stored using Android encrypted preferences. Keys are not included in the source. If a user configures the Supabase project URL and publishable key and signs in, MIKASA uses the existing JWT-protected mikasa-gemini-chat Edge Function and saves completed turns into the existing owner-restricted conversations/chat_messages tables. The server must have its GEMINI_API_KEY secret configured. If no Supabase session is active, the existing direct Gemini API key path remains available. Local memory is optional and stored in Room; explicitly stated facts/preferences can be suggested by Gemini and saved while memory is enabled. Settings can show and delete individual local entries or clear all local memory.
 
-To enable the cloud path, use the URL and publishable key from the existing Supabase project settings, then sign in with an account enabled for that project. Never put a service-role key in the Android app. Account creation may require email confirmation depending on the Supabase Auth settings.
+To enable the cloud path, use the URL and publishable key from the existing Supabase project settings, then sign in with an account enabled for that project. Never put a service-role key in the Android app. Account creation may require email confirmation depending on the Supabase Auth settings. Cloud memory sync is a separate opt-in switch in Settings and is off by default; the same screen can view/delete individual cloud memories or clear all MIKASA cloud memories.
 
 ## Supported actions and boundaries
 
@@ -54,4 +56,3 @@ Keep the Git working tree clean before each request. Gemini credentials are stor
 Source is organized under `app/src/main/java/com/mikasa/ai/`: `ui`, `voice`, `ai`, `commands`, `actions`, `memory`, `security`, and `floating`. Manifest permissions and Android components are in `app/src/main/AndroidManifest.xml`; screens and theme are under `app/src/main/res/`.
 
 See [ECOSYSTEM_AUDIT.md](ECOSYSTEM_AUDIT.md) for the inspected starting architecture and the remaining cloud integrations required for the larger roadmap.
-

@@ -277,6 +277,34 @@
             android:layout_marginTop="8dp"
             android:text="View / Delete Memories" />
 
+        <Switch
+            android:id="@+id/switchCloudMemory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Sync explicit memories to Supabase"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Off by default. When enabled, explicit facts/preferences sync to your signed-in account and may be included as AI context. Conversation history has separate cloud sync."
+            android:textColor="#9BB5C0"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnViewCloudMemory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="View / Delete Cloud Memories" />
+
+        <Button
+            android:id="@+id/btnClearCloudMemory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Clear Cloud Memories" />
+
         <Button
             android:id="@+id/btnClearMemory"
             android:layout_width="match_parent"

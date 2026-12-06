@@ -88,6 +88,10 @@ class SecurePrefs(context: Context) {
         get() = prefs.getBoolean(KEY_MEMORY_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_MEMORY_ENABLED, value).apply()
 
+    var cloudMemoryEnabled: Boolean
+        get() = prefs.getBoolean(KEY_CLOUD_MEMORY_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_CLOUD_MEMORY_ENABLED, value).apply()
+
     // Supabase client configuration and user session are distinct from provider API secrets.
     var supabaseUrl: String
         get() = prefs.getString(KEY_SUPABASE_URL, "") ?: ""
@@ -136,6 +140,7 @@ class SecurePrefs(context: Context) {
         private const val KEY_BROWSER_BOOKMARKS = "browser_bookmarks"
         private const val KEY_BROWSER_HISTORY = "browser_history"
         private const val KEY_MEMORY_ENABLED = "memory_enabled"
+        private const val KEY_CLOUD_MEMORY_ENABLED = "cloud_memory_enabled"
         private const val KEY_SUPABASE_URL = "supabase_url"
         private const val KEY_SUPABASE_PUBLISHABLE_KEY = "supabase_publishable_key"
         private const val KEY_SUPABASE_EMAIL = "supabase_email"

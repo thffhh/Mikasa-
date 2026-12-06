@@ -1,6 +1,7 @@
 package com.mikasa.ai.memory
 
 import android.content.Context
+import com.mikasa.ai.backend.SupabaseAssistantClient
 import com.mikasa.ai.security.SecurePrefs
 
 /**
@@ -12,6 +13,7 @@ class MemoryManager(
     private val prefs: SecurePrefs
 ) {
     private val dao = MemoryDatabase.getInstance(context).memoryDao()
+    private val cloud = SupabaseAssistantClient(prefs)
 
     fun isEnabled(): Boolean = prefs.memoryEnabled
 
@@ -22,11 +24,19 @@ class MemoryManager(
     suspend fun save(category: String, content: String) {
         if (!prefs.memoryEnabled || content.isBlank()) return
         dao.insert(MemoryEntry(category = category, content = content))
+        if (prefs.cloudMemoryEnabled && category in setOf("preference", "fact", "relationship", "task")) {
+            cloud.saveCloudMemory(category, content)
+        }
     }
 
     suspend fun getRecentContext(limit: Int = 10): List<MemoryEntry> {
         if (!prefs.memoryEnabled) return emptyList()
-        return dao.getRecent(limit)
+        val local = dao.getRecent(limit)
+        if (!prefs.cloudMemoryEnabled || !cloud.isConfigured() || !cloud.isSignedIn()) return local
+        val remote = cloud.listCloudMemories().getOrNull().orEmpty().map {
+            MemoryEntry(category = it.source, content = it.content)
+        }
+        return (remote + local).take(limit)
     }
 
     suspend fun search(query: String): List<MemoryEntry> {
@@ -40,5 +50,6 @@ class MemoryManager(
 
     suspend fun clearAll() {
         dao.clearAll()
+        if (prefs.cloudMemoryEnabled) cloud.clearCloudMemories()
     }
 }
